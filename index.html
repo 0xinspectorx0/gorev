@@ -190,6 +190,34 @@
   .modal-card .hint{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
   .modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
   .modal-actions #deleteTopic{color:#c1121f;border-color:#f0c9cb}
+  /* Konu yönetimi bölümü */
+  .modal-card.wide{max-width:760px;max-height:90vh;grid-template-rows:auto auto minmax(0,1fr) auto}
+  .m-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .m-head .btn{padding:6px 10px}
+  .m-body{overflow:auto;min-height:0;padding-right:4px;margin:0 -4px 0 0}
+  .m-body h4{margin:14px 0 8px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .m-body h4:first-child{margin-top:0}
+  .m-body h4 small{font-weight:400;color:var(--muted);font-size:12px}
+  .m-list{display:grid;gap:6px}
+  .m-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:7px 8px;background:#fff}
+  .m-row.m-unit{grid-template-columns:14px minmax(0,1fr) auto auto}
+  .m-row.m-trash{background:#fafafa;opacity:.85}
+  .m-num{font-weight:700;color:var(--accent);font-size:13px;text-align:right}
+  .m-main{display:grid;gap:3px;min-width:0}
+  .m-row input{padding:6px 8px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:13px;color:var(--ink);width:100%;background:#f8f7f4}
+  .m-row input:hover{border-color:var(--line)}
+  .m-row input:focus{outline:none;border-color:var(--accent);background:#fff}
+  .m-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .m-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+  .m-tt{font-size:13px;text-decoration:line-through;color:var(--muted);overflow-wrap:anywhere}
+  .m-act{display:flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+  .mini.m-del:hover{border-color:#c1121f;color:#c1121f}
+  @media(max-width:540px){
+    .m-row{grid-template-columns:26px minmax(0,1fr);}
+    .m-row .m-act{grid-column:2;justify-content:flex-start}
+    .m-row.m-unit{grid-template-columns:12px minmax(0,1fr) auto}
+    .m-row.m-unit .m-act{grid-column:auto}
+  }
   footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 40px}
   @media print{
     header{padding:16px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -224,6 +252,7 @@
       </label>
       <label class="chk"><input type="checkbox" id="sunday"> Pazar günleri dinlenme</label>
       <button class="btn add-btn" type="button" id="addTopic">＋ Konu ekle</button>
+      <button class="btn" type="button" id="manageBtn">📝 Konuları yönet</button>
       <button class="btn" id="todayBtn">Bugünden başlat</button>
       <button class="btn" id="reset">İlerlemeyi sıfırla</button>
       <button class="btn primary" onclick="window.print()">🖨️ Yazdır</button>
@@ -264,7 +293,22 @@
       </div>
     </div>
   </div>
-  <footer>İpucu: Takvimde bir konu kartını başka güne sürükleyebilir, “＋ Konu ekle” ile kendi konunu ekleyebilirsin. Liste görünümünde ↑ ↓ ve 📅 ile de taşınır. İlerleme ve eklediğin konular tarayıcında saklanır.</footer>
+  <div class="modal" id="manageModal" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+    <div class="modal-card wide">
+      <div class="m-head">
+        <h3 id="manageTitle">📝 Konuları yönet</h3>
+        <button class="btn" type="button" id="closeManage" aria-label="Kapat">✕</button>
+      </div>
+      <p class="hint">Konu ve ünite adlarını doğrudan düzenle, 🗑 ile sil, ✏️ ile ünite/tarih değiştir. Silince takvim ve konu/gün numaraları otomatik yeniden sıralanır.</p>
+      <div class="m-body" id="manageBody"></div>
+      <div class="modal-actions">
+        <button class="btn add-btn" type="button" id="manageAdd">＋ Konu ekle</button>
+        <button class="btn" type="button" id="resetNames">↺ Adları varsayılana döndür</button>
+        <button class="btn primary" type="button" id="manageDone">Bitti</button>
+      </div>
+    </div>
+  </div>
+  <footer>İpucu: Takvimde bir konu kartını başka güne sürükleyebilir, “＋ Konu ekle” ile kendi konunu ekleyebilir, “📝 Konuları yönet” ile tüm konu ve ünite adlarını düzenleyip silebilirsin. Liste görünümünde ↑ ↓ ve 📅 ile de taşınır. İlerleme ve eklediğin konular tarayıcında saklanır.</footer>
 </div>
 
 <script>
@@ -519,16 +563,44 @@ function normalizePlan(plan){
       .filter(c=>c && typeof c.id==="string" && typeof c.t==="string")
       .map(c=>({id:c.id,t:c.t,ui:Number.isInteger(c.ui)?c.ui:null})) : [];
   const seq = Number.isInteger(raw.seq) ? raw.seq : custom.length;
-  return {start,sunday:!!raw.sunday,done,order,custom,seq};
+  // Hazır konular için ad / ünite değişiklikleri
+  const edits={};
+  if(raw.edits && typeof raw.edits==="object") Object.entries(raw.edits).forEach(([k,v])=>{
+    if(!v || typeof v!=="object") return;
+    const e={};
+    if(typeof v.t==="string" && v.t.trim()) e.t=v.t;
+    if(Number.isInteger(v.ui)) e.ui=v.ui;
+    if(Object.keys(e).length) edits[k]=e;
+  });
+  // Silinen (çöp kutusundaki) konular
+  const removed = Array.isArray(raw.removed) ? [...new Set(raw.removed.filter(x=>typeof x==="string"))] : [];
+  // Ünite adı değişiklikleri
+  const unitNames={};
+  if(raw.unitNames && typeof raw.unitNames==="object") Object.entries(raw.unitNames).forEach(([k,v])=>{
+    if(/^\d+$/.test(k) && typeof v==="string" && v.trim()) unitNames[k]=v;
+  });
+  return {start,sunday:!!raw.sunday,done,order,custom,seq,edits,removed,unitNames};
 }
 function baseUnits(subject){ return SUBJECTS[subject].units; }
-function unitsFor(subject,plan){ return baseUnits(subject).concat([CUSTOM_UNIT]); }
+function defaultUnits(subject){ return baseUnits(subject).concat([CUSTOM_UNIT]); }
+function unitsFor(subject,plan){
+  const names=(plan&&plan.unitNames)||{};
+  return defaultUnits(subject).map((u,i)=>names[i] ? Object.assign({},u,{name:names[i]}) : u);
+}
 function customUnitIndex(subject){ return baseUnits(subject).length; }
-function naturalTopics(subject,plan){
-  const out=[];
-  baseUnits(subject).forEach((u,ui)=>u.topics.forEach((t,ti)=>out.push({id:`b:${ui}:${ti}`,t,ui,customId:null})));
-  (plan.custom||[]).forEach(c=>out.push({id:c.id,t:c.t,ui:(c.ui==null?customUnitIndex(subject):c.ui),customId:c.id}));
+function validUi(subject,ui,fallback){ return (Number.isInteger(ui) && ui>=0 && ui<=customUnitIndex(subject)) ? ui : fallback; }
+function allTopics(subject,plan){
+  const out=[], edits=(plan&&plan.edits)||{}, cu=customUnitIndex(subject);
+  baseUnits(subject).forEach((u,ui)=>u.topics.forEach((t,ti)=>{
+    const id=`b:${ui}:${ti}`, e=edits[id]||{};
+    out.push({id,t:e.t||t,ui:validUi(subject,e.ui,ui),customId:null,orig:t,origUi:ui});
+  }));
+  ((plan&&plan.custom)||[]).forEach(c=>out.push({id:c.id,t:c.t,ui:validUi(subject,c.ui,cu),customId:c.id}));
   return out;
+}
+function naturalTopics(subject,plan){
+  const rm=new Set((plan&&plan.removed)||[]);
+  return allTopics(subject,plan).filter(x=>!rm.has(x.id));
 }
 function orderedTopics(subject,plan){
   const all=naturalTopics(subject,plan);
@@ -542,7 +614,7 @@ function orderedTopics(subject,plan){
 function migrateDone(plan,subject){
   const numeric=Object.keys(plan.done).filter(k=>/^(topic|review):\d+$/.test(k));
   if(!numeric.length) return;
-  const natural=naturalTopics(subject,plan);
+  const natural=allTopics(subject,plan);
   numeric.forEach(k=>{
     const parts=k.split(":"), type=parts[0], num=parts[1];
     const t=natural[Number(num)-1];
@@ -691,7 +763,7 @@ function showModal(mode,id){
   $("#editTitle").textContent = mode==="new" ? "Yeni konu ekle" : (mode==="move" ? "Konuyu başka güne taşı" : "Konuyu düzenle");
   $("#fTopicWrap").style.display = mode==="move" ? "none" : "";
   $("#fUnitWrap").style.display = mode==="move" ? "none" : "";
-  $("#deleteTopic").style.display = (mode==="edit" && item && item.customId) ? "" : "none";
+  $("#deleteTopic").style.display = (mode==="edit" && item) ? "" : "none";
   const sel=$("#fUnit");
   sel.innerHTML=units.map((u,i)=>`<option value="${i}">${escapeHTML(u.name)}</option>`).join("");
   sel.value=String(item ? item.ui : units.length-1);
@@ -720,9 +792,8 @@ function submitEditor(){
     if(dateVal) moveTopic(id,dateVal); else render();
     return;
   }
-  const c=plan.custom.find(x=>x.id===editing.id);
-  if(c){ c.t=text; c.ui=ui; }
   const id=editing.id;
+  setTopic(id,{t:text,ui});
   const before=schedById(id);
   closeModal(); save();
   if(dateVal && (!before || before.date!==dateVal)) moveTopic(id,dateVal); else render();
@@ -730,12 +801,150 @@ function submitEditor(){
 function deleteTopic(){
   if(!editing || !editing.id) return;
   const id=editing.id;
-  if(!confirm("Bu konu silinsin mi? Takvim yeniden hesaplanacak.")) return;
+  closeModal();
+  removeTopic(id);
+}
+
+/* ---------- konu / ünite işlemleri ---------- */
+function topicById(id){ return allTopics(state.subject,curPlan()).find(x=>x.id===id); }
+// Konunun adını ve/veya ünitesini değiştir (hazır ya da eklenen konu)
+function setTopic(id,{t,ui}={}){
+  const plan=curPlan(), cu=customUnitIndex(state.subject);
+  const c=(plan.custom||[]).find(x=>x.id===id);
+  if(c){
+    if(typeof t==="string" && t.trim()) c.t=t.trim();
+    if(ui!==undefined) c.ui=validUi(state.subject,ui,cu);
+    return true;
+  }
+  const base=topicById(id);
+  if(!base || base.customId) return false;
+  const e=Object.assign({},plan.edits[id]||{});
+  if(typeof t==="string" && t.trim()){ const v=t.trim(); if(v===base.orig) delete e.t; else e.t=v; }
+  if(ui!==undefined){ const v=validUi(state.subject,ui,base.origUi); if(v===base.origUi) delete e.ui; else e.ui=v; }
+  if(Object.keys(e).length) plan.edits[id]=e; else delete plan.edits[id];
+  return true;
+}
+function renameTopic(id,value){
+  const text=String(value||"").trim().replace(/\s+/g," ");
+  if(!text){ renderManage(); return; }
+  setTopic(id,{t:text}); save(); render(); renderManage();
+}
+function resetTopicName(id){
   const plan=curPlan();
-  plan.custom=(plan.custom||[]).filter(c=>c.id!==id);
+  if(plan.edits[id]){ delete plan.edits[id].t; if(!Object.keys(plan.edits[id]).length) delete plan.edits[id]; }
+  save(); render(); renderManage();
+}
+// Sil: konu çöp kutusuna gider, takvim ve gün/konu numaraları yeniden sıralanır
+function removeTopic(id,ask=true){
+  const t=topicById(id);
+  if(!t) return;
+  if(ask && !confirm(`“${t.t}” silinsin mi?\nTakvim ve konu/gün numaraları yeniden sıralanacak. (Silinenler bölümünden geri yükleyebilirsin.)`)) return;
+  const plan=curPlan();
+  if(!plan.removed.includes(id)) plan.removed.push(id);
+  plan.order=(plan.order||[]).filter(x=>x!==id);
+  save(); render(); renderManage();
+}
+// Geri yükle: konuyu doğal sırasındaki yerine geri koy
+function restoreTopic(id){
+  const plan=curPlan();
+  plan.removed=plan.removed.filter(x=>x!==id);
+  const order=curTopics().map(x=>x.id).filter(x=>x!==id);
+  const nat=allTopics(state.subject,plan).map(x=>x.id);
+  const ni=nat.indexOf(id);
+  let pos=order.length;
+  for(let i=ni+1;i<nat.length;i++){ const k=order.indexOf(nat[i]); if(k>=0){ pos=k; break; } }
+  if(pos===order.length){ for(let i=ni-1;i>=0;i--){ const k=order.indexOf(nat[i]); if(k>=0){ pos=k+1; break; } } }
+  order.splice(pos,0,id);
+  plan.order=order; save(); render(); renderManage();
+}
+function restoreAll(){
+  [...curPlan().removed].forEach(id=>{ if(topicById(id)) restoreTopic(id); });
+  curPlan().removed=[]; save(); render(); renderManage();
+}
+// Kalıcı sil (yalnızca kendi eklediğin konular)
+function purgeTopic(id){
+  const plan=curPlan(), t=topicById(id);
+  if(!t || !t.customId) return;
+  if(!confirm(`“${t.t}” kalıcı olarak silinsin mi? Bu işlem geri alınamaz.`)) return;
+  plan.custom=plan.custom.filter(c=>c.id!==id);
+  plan.removed=plan.removed.filter(x=>x!==id);
   plan.order=(plan.order||[]).filter(x=>x!==id);
   Object.keys(plan.done).forEach(k=>{ if(k.endsWith(":"+id)) delete plan.done[k]; });
-  closeModal(); save(); render();
+  save(); render(); renderManage();
+}
+function renameUnit(ui,value){
+  const plan=curPlan(), def=defaultUnits(state.subject)[ui];
+  if(!def) return;
+  const text=String(value||"").trim().replace(/\s+/g," ");
+  if(!text || text===def.name) delete plan.unitNames[ui]; else plan.unitNames[ui]=text;
+  save(); render(); renderManage();
+}
+function resetAllNames(){
+  if(!confirm("Tüm konu ve ünite adları varsayılana dönsün mü? (Ünite değişiklikleri, sıra ve ilerleme korunur)")) return;
+  const plan=curPlan();
+  Object.keys(plan.edits).forEach(id=>{ delete plan.edits[id].t; if(!Object.keys(plan.edits[id]).length) delete plan.edits[id]; });
+  plan.unitNames={};
+  save(); render(); renderManage();
+}
+
+/* ---------- konu yönetimi bölümü ---------- */
+function openManage(){ $("#manageModal").classList.add("open"); renderManage(); }
+function closeManage(){ $("#manageModal").classList.remove("open"); }
+function renderManage(){
+  const modal=$("#manageModal");
+  if(!modal.classList.contains("open")) return;
+  const body=$("#manageBody"), scroll=body.scrollTop;
+  const plan=curPlan(), units=curUnits(), defs=defaultUnits(state.subject);
+  const topics=curTopics(), sched=schedule();
+  const dateOf={}, dayOf={}; sched.forEach(p=>{ if(p.kind==="topic"){ dateOf[p.id]=p.date; dayOf[p.id]=p.day; } });
+  const names={tarih:"Tarih",cografya:"Coğrafya",vatandaslik:"Vatandaşlık"};
+  $("#manageTitle").textContent=`📝 ${names[state.subject]} · Konuları yönet`;
+  const usage=units.map((_,ui)=>topics.filter(t=>t.ui===ui).length);
+  const unitRows=units.map((u,ui)=>{
+    const changed=!!plan.unitNames[ui];
+    return `<div class="m-row m-unit">
+      <i class="m-dot" style="background:${u.color}"></i>
+      <input type="text" maxlength="120" value="${escapeHTML(u.name)}" aria-label="Ünite adı" data-unit="${ui}" onchange="renameUnit(${ui},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <small class="m-meta">${usage[ui]} konu</small>
+      <span class="m-act">${changed?`<button type="button" class="mini" title="Varsayılan ada dön: ${escapeHTML(defs[ui].name)}" onclick="renameUnit(${ui},'')">↺</button>`:""}</span>
+    </div>`;
+  }).join("");
+  const topicRows=topics.length ? topics.map((t,i)=>{
+    const u=units[t.ui]||CUSTOM_UNIT;
+    const renamed=!t.customId && t.t!==t.orig;
+    const d=dateOf[t.id] ? fmt(parse(dateOf[t.id]),{day:"numeric",month:"short"}) : "";
+    return `<div class="m-row">
+      <span class="m-num" title="${dayOf[t.id]||""}. gün">${i+1}.</span>
+      <div class="m-main">
+        <input type="text" maxlength="200" value="${escapeHTML(t.t)}" aria-label="${i+1}. konunun adı" onchange="renameTopic('${t.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=this.defaultValue;this.blur();event.stopPropagation();}">
+        <small class="m-meta"><i class="m-dot" style="background:${u.color}"></i>${escapeHTML(u.name)}${d?` · ${escapeHTML(d)} · ${dayOf[t.id]}. gün`:""}${t.customId?" · eklenen":""}${renamed?" · adı değişti":""}</small>
+      </div>
+      <span class="m-act">
+        ${renamed?`<button type="button" class="mini" title="Orijinal ada dön: ${escapeHTML(t.orig)}" onclick="resetTopicName('${t.id}')">↺</button>`:""}
+        <button type="button" class="mini" title="Ünite / tarih düzenle" onclick="closeManage();openEditor('${t.id}')">✏️</button>
+        <button type="button" class="mini m-del" title="Sil" onclick="removeTopic('${t.id}')">🗑</button>
+      </span>
+    </div>`;
+  }).join("") : `<p class="hint">Hiç konu yok.</p>`;
+  const trash=plan.removed.map(id=>topicById(id)).filter(Boolean);
+  const trashRows=trash.map(t=>{
+    const u=units[t.ui]||CUSTOM_UNIT;
+    return `<div class="m-row m-trash">
+      <span class="m-num">–</span>
+      <div class="m-main"><span class="m-tt">${escapeHTML(t.t)}</span><small class="m-meta"><i class="m-dot" style="background:${u.color}"></i>${escapeHTML(u.name)}${t.customId?" · eklenen":""}</small></div>
+      <span class="m-act">
+        <button type="button" class="mini" title="Geri yükle" onclick="restoreTopic('${t.id}')">↩ Geri yükle</button>
+        ${t.customId?`<button type="button" class="mini m-del" title="Kalıcı sil" onclick="purgeTopic('${t.id}')">✖</button>`:""}
+      </span>
+    </div>`;
+  }).join("");
+  body.innerHTML=`
+    <h4>Üniteler <small>(adı değiştirmek için yaz, Enter’a bas)</small></h4>
+    <div class="m-list">${unitRows}</div>
+    <h4>Konular <small>(${topics.length} konu · takvim sırasıyla numaralı)</small></h4>
+    <div class="m-list">${topicRows}</div>
+    ${trash.length?`<h4>🗑 Silinen konular <small>(${trash.length})</small> <button type="button" class="mini" onclick="restoreAll()">Tümünü geri yükle</button></h4><div class="m-list">${trashRows}</div>`:""}`;
+  body.scrollTop=scroll;
 }
 
 /* ---------- görev düğmeleri ---------- */
@@ -829,7 +1038,7 @@ function render(){
           }
           const topicDone=isDone(plan,"topic",p.doneId), reviewDone=isDone(plan,"review",p.doneId);
           const revTitle=`${p.day}. konu tekrarı: ${p.t}`;
-          const editBtn=p.customId?`<button type="button" class="mini" title="Düzenle / sil" onclick="openEditor('${p.id}')">✏️</button>`:"";
+          const editBtn=`<button type="button" class="mini" title="Düzenle / sil" onclick="openEditor('${p.id}')">✏️</button>`;
           return `<article class="day-group${p.date===todayIso?" today":""}">
             <div class="day-head"><span class="g">${p.day}. Gün</span><span class="dt">${dayDate}</span></div>
             <div class="task-row${topicDone?" done":""}">
@@ -880,7 +1089,7 @@ function render(){
         const topicDone=isDone(plan,"topic",p.doneId), reviewDone=isDone(plan,"review",p.doneId);
         const topicLabel=`${p.day}. gün konu görevi: ${p.t}`;
         const reviewLabel=`${p.day}. gün Tekrar + Soru görevi`;
-        const editHint=p.customId?`<span class="cal-edit" title="Düzenle" onclick="event.stopPropagation();openEditor('${p.id}')">✏️</span>`:"";
+        const editHint=`<span class="cal-edit" title="Düzenle / sil" onclick="event.stopPropagation();openEditor('${p.id}')">✏️</span>`;
         html+=`<div class="cell${isToday}"${dropAttr}><div class="num"><span class="d">${d}</span><span class="dw">${dw}</span><span class="dn">${p.day}. gün</span></div>
           <button type="button" draggable="true" class="calendar-task topic-task${topicDone?" done":""}" title="${escapeHTML(p.t)} — sürükleyerek başka güne taşı" aria-label="${escapeHTML(topicLabel)}" aria-pressed="${topicDone}" onclick="toggle('${p.doneId}','topic')" ondragstart="dragStart(event,'${p.id}')" ondragend="dragEnd()" style="--task-color:${unit.color};--task-bg:${unit.bg}">
             <span class="task-check" aria-hidden="true">${topicDone?"✓":""}</span><span class="task-label">Konu: ${escapeHTML(unit.name)}${editHint}</span><span class="task-copy">${escapeHTML(p.t)}</span>
@@ -914,9 +1123,15 @@ $("#addTopic").onclick=()=>openEditor(null);
 $("#saveTopic").onclick=submitEditor;
 $("#deleteTopic").onclick=deleteTopic;
 $("#cancelTopic").onclick=closeModal;
+$("#manageBtn").onclick=openManage;
+$("#closeManage").onclick=closeManage;
+$("#manageDone").onclick=closeManage;
+$("#manageAdd").onclick=()=>{ closeManage(); openEditor(null); };
+$("#resetNames").onclick=resetAllNames;
+$("#manageModal").addEventListener("click",e=>{ if(e.target.id==="manageModal") closeManage(); });
 $("#editModal").addEventListener("click",e=>{ if(e.target.id==="editModal") closeModal(); });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape") closeModal();
+  if(e.key==="Escape"){ if($("#editModal").classList.contains("open")) closeModal(); else closeManage(); }
   if(e.key==="Enter" && $("#editModal").classList.contains("open") && document.activeElement && document.activeElement.id==="fTopic"){ e.preventDefault(); submitEditor(); }
 });
 $("#fTopic").addEventListener("input",e=>e.target.classList.remove("err"));
