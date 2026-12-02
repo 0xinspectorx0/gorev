@@ -17,6 +17,7 @@ KPSS Lisans hazırlığı için **Tarih, Coğrafya ve Vatandaşlık** derslerini
 - **Düzenle / sil:** Hazır müfredat konuları dahil **tüm konuları** ✏️ ile yeniden adlandır, ünitesini/tarihini değiştir veya sil.
 - **📝 Konuları yönet:** Tüm konu ve **ünite adlarını** tek ekranda doğrudan düzenle (↺ ile varsayılana dön), 🗑 ile sil. Silinen konu çöp kutusuna gider; **Geri yükle** ile eski yerine döner, kendi eklediklerin kalıcı silinebilir.
 - **🖱️ Sağ tık menüsü:** Takvimde, listede veya “Bugünün planı” kartında bir konuya sağ tıkla (mobilde basılı tut): düzenle, adını değiştir, orijinal ada dön, tamamlandı işaretle, bir gün öne/geri al, başka güne taşı, ünite adını değiştir, sil. Ünite tekrar günlerinde de kendi menüsü var. Klavyeyle (Menü tuşu / Shift+F10, ok tuşları, Esc, Del) kullanılabilir.
+- **☁️ Mobil ↔ Web senkronizasyonu:** İlerleme, konular, sıralama ve ad değişiklikleri GitHub hesabındaki **gizli bir Gist**'te tutulur; telefon ve bilgisayar otomatik eşitlenir (sunucu gerekmez, ücretsiz). Kurulum: “☁️ Senkron” → [yalnızca *gist* izinli bir GitHub anahtarı](https://github.com/settings/tokens/new?scopes=gist&description=KPSS%20Takvim%20Senkron) oluştur → yapıştır → **Bağlan**. Diğer cihaza “🔗 Bağlantı linkini kopyala” ile tek tıkla bağlan. Ayrıca elle **yedek indir / yükle** (.json).
 - **Otomatik yeniden numaralandırma:** Bir konu silinince takvim, gün numaraları, konu sırası ve ders sayaçları (ör. *61 konu · 70 gün*) anında yeniden hesaplanır; boşluk kalmaz.
 - **Liste / Takvim görünümü** ve **mobilde tek sütuna düşen** responsive tablo.
 - **Yazdırma dostu** (Ctrl/Cmd + P).
@@ -32,7 +33,7 @@ Kurulum gerekmez:
 1. `index.html` dosyasını indir, çift tıkla.
 2. Ya da GitHub Pages ile yayınlandıysa doğrudan linkten aç.
 
-İlerleme kaydı tarayıcıya özeldir; farklı cihaz/tarayıcıda ayrı tutulur (gizli sekmede sıfırlanır).
+İlerleme kaydı tarayıcıda tutulur; cihazlar arası eşitleme için uygulamadaki **☁️ Senkron** özelliğini aç.
 
 ## 🌐 GitHub Pages ile yayınlama
 
