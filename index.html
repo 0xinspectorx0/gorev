@@ -239,6 +239,14 @@
     .m-quick{grid-template-columns:1fr auto}
     .m-quick input{grid-column:1/-1}
   }
+  /* Kaydet durumu */
+  #editModal{z-index:95}
+  .m-state{margin-left:auto;font-size:12px;color:var(--muted);align-self:center}
+  .m-state.dirty{color:#b45309;font-weight:600}
+  #manageSave.dirty{box-shadow:0 0 0 3px rgba(180,83,9,.25);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(180,83,9,.08)}}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:130;max-width:calc(100vw - 32px)}
+  .toast[hidden]{display:none}
   /* Senkronizasyon */
   .sync-btn.on{border-color:var(--ok);color:var(--ok)}
   .sync-btn.err{border-color:#c1121f;color:#c1121f}
@@ -275,7 +283,7 @@
     header[data-subject="tarih"]{background:#7a2418!important}
     header[data-subject="cografya"]{background:#083f3b!important}
     header[data-subject="vatandaslik"]{background:#35245f!important}
-    .controls,.tabs,.subj-tabs,.row-actions,.modal,.cal-edit,.ctx-menu,.sync-btn{display:none!important}
+    .controls,.tabs,.subj-tabs,.row-actions,.modal,.cal-edit,.ctx-menu,.sync-btn,.toast{display:none!important}
     .panel{margin-top:0;box-shadow:none}
     .month{page-break-inside:avoid;box-shadow:none}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -351,12 +359,14 @@
         <h3 id="manageTitle">📝 Konuları yönet</h3>
         <button class="btn" type="button" id="closeManage" aria-label="Kapat">✕</button>
       </div>
-      <p class="hint">Konu ve ünite adlarını doğrudan düzenle, 🗑 ile sil, ✏️ ile ünite/tarih değiştir. Silince takvim ve konu/gün numaraları otomatik yeniden sıralanır.</p>
+      <p class="hint">Konu ve ünite adlarını doğrudan düzenle, 🗑 ile sil, ✏️ ile ünite/tarih değiştir. Silince takvim ve konu/gün numaraları otomatik yeniden sıralanır. Değişiklikler <b>💾 Kaydet</b>’e basınca kaydedilir ve tüm cihazlara gönderilir; <b>İptal</b> hepsini geri alır.</p>
       <div class="m-body" id="manageBody"></div>
       <div class="modal-actions">
         <button class="btn add-btn" type="button" id="manageAdd">＋ Konu ekle</button>
         <button class="btn" type="button" id="resetNames">↺ Adları varsayılana döndür</button>
-        <button class="btn primary" type="button" id="manageDone">Bitti</button>
+        <span class="m-state" id="manageState" aria-live="polite"></span>
+        <button class="btn" type="button" id="manageCancel">İptal</button>
+        <button class="btn primary" type="button" id="manageSave">💾 Kaydet</button>
       </div>
     </div>
   </div>
@@ -400,6 +410,7 @@
       </details>
     </div>
   </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Konu seçenekleri" hidden></div>
   <footer>İpucu: Takvimde bir konu kartını başka güne sürükleyebilir, “＋ Konu ekle” ile kendi konunu ekleyebilir, bir konuya sağ tıklayarak (mobilde basılı tutarak) düzenleme seçeneklerini açabilir, “📝 Konuları yönet” ile tüm konu ve ünite adlarını düzenleyip silebilirsin. Liste görünümünde ↑ ↓ ve 📅 ile de taşınır. İlerleme ve eklediğin konular tarayıcında saklanır.</footer>
 </div>
@@ -746,6 +757,7 @@ function loadState(){
   return result;
 }
 let state=loadState();
+let manageSnap=null; // "Konuları yönet" açıkken taslak öncesi hâl (İptal için)
 // Her dersin son kaydedilen hâli; değişen dersin updatedAt'i güncellenir (senkron için)
 // (sıra önce normalize edilir ki yalnızca gerçek değişiklikler “değişti” sayılsın)
 const planSig=sub=>{ const pl=state.plans[sub]; orderedTopics(sub,pl); const c=Object.assign({},pl); delete c.updatedAt; return JSON.stringify(c); };
@@ -757,7 +769,9 @@ const save=()=>{
     if(sig!==lastSigs[sub]){ state.plans[sub].updatedAt=Date.now(); lastSigs[sub]=sig; changed=true; }
   });
   try{localStorage.setItem(LS_NEW,JSON.stringify(state));}catch(e){}
-  if(changed && typeof syncSoon==="function") syncSoon();
+  if(changed && !manageSnap && typeof syncSoon==="function") syncSoon();
+  if(manageSnap && typeof renderManage==="function") renderManage();
+  if(typeof updateManageState==="function") updateManageState();
 };
 const curPlan=()=>state.plans[state.subject];
 const curUnits=()=>unitsFor(state.subject,curPlan());
@@ -891,7 +905,7 @@ function showModal(mode,id){
 }
 function openEditor(id){ showModal(id ? "edit" : "new", id||null); }
 function openMove(id){ showModal("move",id); }
-function closeModal(){ $("#editModal").classList.remove("open"); editing=null; }
+function closeModal(){ $("#editModal").classList.remove("open"); editing=null; renderManage(); }
 function submitEditor(){
   if(!editing) return;
   const plan=curPlan(), mode=editing.mode, dateVal=$("#fDate").value;
@@ -1125,6 +1139,7 @@ function applyPlans(plans){
 // Ders bazında: hangisi daha yeni kaydedildiyse o kazanır
 async function syncNow(mode="merge"){
   if(!sync) return;
+  if(manageSnap) return; // taslak düzenlenirken bulut verisi taslağı ezmesin; Kaydet'te eşitlenir
   if(syncBusy){ syncAgain=true; return; }
   syncBusy=true; syncError=""; updateSyncUI();
   try{
@@ -1366,7 +1381,58 @@ window.addEventListener("blur",()=>closeCtxMenu());
 
 /* ---------- konu yönetimi bölümü ---------- */
 let manageSel=new Set(), trashHidden=true, quickUi=null;
-function openManage(){ $("#manageModal").classList.add("open"); renderManage(); }
+function openManage(){
+  const m=$("#manageModal");
+  if(!m.classList.contains("open")){
+    manageSnap={sub:state.subject,json:JSON.stringify(curPlan()),sig:planSig(state.subject)};
+    manageSel.clear();
+  }
+  m.classList.add("open"); renderManage(); updateManageState();
+}
+function manageDirty(){ return !!manageSnap && planSig(manageSnap.sub)!==manageSnap.sig; }
+function updateManageState(){
+  const el=$("#manageState"); if(!el) return;
+  const d=manageDirty();
+  el.classList.toggle("dirty",d);
+  el.textContent=d?"● Kaydedilmemiş değişiklikler var":"Değişiklik yok";
+  $("#manageSave").classList.toggle("dirty",d);
+}
+function hideManage(){ $("#manageModal").classList.remove("open"); manageSnap=null; manageSel.clear(); }
+function saveManage(){
+  if(!$("#manageModal").classList.contains("open")) return;
+  const ae=document.activeElement; if(ae && ae.closest && ae.closest("#manageBody") && ae.blur) ae.blur(); // yazılan adı uygula
+  const was=manageDirty();
+  hideManage(); save(); render();
+  if(was){
+    if(sync){ toast("💾 Kaydedildi · ☁️ buluta gönderiliyor…"); syncNow().then(()=>toast(syncError?("⚠️ Kaydedildi ama buluta gönderilemedi: "+syncError):"💾 Kaydedildi · ☁️ tüm cihazlara gönderildi")); }
+    else toast("💾 Kaydedildi (bu cihazda). Cihazlar arası eşitleme için ☁️ Senkron'u aç.");
+  }else if(sync) syncNow();
+}
+function cancelManage(){
+  if(!manageSnap){ hideManage(); return; }
+  if(manageDirty()){
+    if(!confirm("Yaptığın değişiklikler geri alınsın mı?")) return;
+    const sub=manageSnap.sub, pl=normalizePlan(JSON.parse(manageSnap.json));
+    state.plans[sub]=pl; lastSigs[sub]=planSig(sub);
+    try{localStorage.setItem(LS_NEW,JSON.stringify(state));}catch(e){}
+    hideManage(); render(); toast("↩ Değişiklikler geri alındı");
+    if(sync) syncNow();
+    return;
+  }
+  hideManage(); if(sync) syncNow();
+}
+// Kapatırken (✕, Esc, dışarı tıklama) kaydedilmemiş değişiklik varsa sor
+function closeManage(){
+  if(!$("#manageModal").classList.contains("open")) return;
+  if(!manageDirty()){ hideManage(); if(sync) syncNow(); return; }
+  if(confirm("Kaydedilmemiş değişiklikler var.\n\nTamam → Kaydet\nİptal → Düzenlemeye devam et")) saveManage();
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.hidden=false;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,3200);
+}
+window.addEventListener("beforeunload",e=>{ if(manageDirty()){ e.preventDefault(); e.returnValue=""; } });
 function renderManageKeep(){ const q=$("#quickTopic"), v=q?q.value:""; renderManage(); const q2=$("#quickTopic"); if(q2){ q2.value=v; } }
 function toggleSel(id,on){ if(on) manageSel.add(id); else manageSel.delete(id); renderManage(); }
 function selectAllTopics(on){ manageSel=new Set(on?curTopics().map(t=>t.id):[]); renderManage(); }
@@ -1391,7 +1457,6 @@ function quickAdd(){
   const body=$("#manageBody"); const row=body.querySelector(`[data-row="${id}"]`); if(row && row.scrollIntoView) row.scrollIntoView({block:"nearest"});
   const q=$("#quickTopic"); if(q) q.focus();
 }
-function closeManage(){ $("#manageModal").classList.remove("open"); }
 function renderManage(){
   const modal=$("#manageModal");
   if(!modal.classList.contains("open")) return;
@@ -1448,7 +1513,7 @@ function renderManage(){
       </div>
       <span class="m-act">
         ${renamed?`<button type="button" class="mini" title="Orijinal ada dön: ${escapeHTML(t.orig)}" onclick="resetTopicName('${t.id}')">↺</button>`:""}
-        <button type="button" class="mini" title="Ünite / tarih düzenle" onclick="closeManage();openEditor('${t.id}')">✏️</button>
+        <button type="button" class="mini" title="Ünite / tarih düzenle" onclick="openEditor('${t.id}')">✏️</button>
         <button type="button" class="mini m-del" title="Sil" onclick="removeTopic('${t.id}')">🗑</button>
       </span>
     </div>`;
@@ -1674,8 +1739,9 @@ $("#syncDisconnect").onclick=disconnectSync;
 $("#exportBtn").onclick=exportBackup;
 $("#importFile").addEventListener("change",e=>{ importBackup(e.target.files[0]); e.target.value=""; });
 $("#closeManage").onclick=closeManage;
-$("#manageDone").onclick=closeManage;
-$("#manageAdd").onclick=()=>{ closeManage(); openEditor(null); };
+$("#manageSave").onclick=saveManage;
+$("#manageCancel").onclick=cancelManage;
+$("#manageAdd").onclick=()=>openEditor(null);
 $("#resetNames").onclick=resetAllNames;
 $("#manageModal").addEventListener("click",e=>{ if(e.target.id==="manageModal") closeManage(); });
 $("#editModal").addEventListener("click",e=>{ if(e.target.id==="editModal") closeModal(); });
