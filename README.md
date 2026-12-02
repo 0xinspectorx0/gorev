@@ -14,7 +14,10 @@ KPSS Lisans hazırlığı için **Tarih, Coğrafya ve Vatandaşlık** derslerini
 - **＋ Konu ekle:** Kendi konunu ekle — ad, ünite ve **tarih** seç; konu o güne yerleşir, sonrakiler bir gün kayar.
 - **Sürükle-bırak:** Takvimde konu kartını istediğin güne bırak; sıra ve tüm tarihler otomatik yeniden hesaplanır. Aynı günün *Tekrar + Soru* görevi de konuyla birlikte taşınır.
 - **↑ / ↓ / 📅:** Liste görünümünde bir gün öne-geri alma ve istediğin tarihe taşıma (mobil dostu).
-- **Düzenle / sil:** Eklediğin konuları ✏️ ile yeniden adlandır, ünitesini/tarihini değiştir veya sil.
+- **Düzenle / sil:** Hazır müfredat konuları dahil **tüm konuları** ✏️ ile yeniden adlandır, ünitesini/tarihini değiştir veya sil.
+- **📝 Konuları yönet:** Tüm konu ve **ünite adlarını** tek ekranda doğrudan düzenle (↺ ile varsayılana dön), 🗑 ile sil. Silinen konu çöp kutusuna gider; **Geri yükle** ile eski yerine döner, kendi eklediklerin kalıcı silinebilir.
+- **🖱️ Sağ tık menüsü:** Takvimde, listede veya “Bugünün planı” kartında bir konuya sağ tıkla (mobilde basılı tut): düzenle, adını değiştir, orijinal ada dön, tamamlandı işaretle, bir gün öne/geri al, başka güne taşı, ünite adını değiştir, sil. Ünite tekrar günlerinde de kendi menüsü var. Klavyeyle (Menü tuşu / Shift+F10, ok tuşları, Esc, Del) kullanılabilir.
+- **Otomatik yeniden numaralandırma:** Bir konu silinince takvim, gün numaraları, konu sırası ve ders sayaçları (ör. *61 konu · 70 gün*) anında yeniden hesaplanır; boşluk kalmaz.
 - **Liste / Takvim görünümü** ve **mobilde tek sütuna düşen** responsive tablo.
 - **Yazdırma dostu** (Ctrl/Cmd + P).
 
