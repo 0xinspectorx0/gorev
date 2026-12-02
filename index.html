@@ -212,11 +212,32 @@
   .m-tt{font-size:13px;text-decoration:line-through;color:var(--muted);overflow-wrap:anywhere}
   .m-act{display:flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
   .mini.m-del:hover{border-color:#c1121f;color:#c1121f}
+  .mini:disabled{opacity:.45;cursor:default;pointer-events:none}
+  .m-num{display:flex;align-items:center;justify-content:flex-end;gap:4px;cursor:pointer}
+  .m-num input{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer;padding:0}
+  .m-row.m-topic{grid-template-columns:52px minmax(0,1fr) auto}
+  .m-row.sel{border-color:var(--accent);background:#fffaf7}
+  body[data-subject="cografya"] .m-row.sel{background:#f0faf8}
+  body[data-subject="vatandaslik"] .m-row.sel{background:#f6f3ff}
+  .m-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;margin-bottom:6px;background:#fbfaf8;position:sticky;top:0;z-index:2}
+  .m-bulk .m-act{margin-left:auto}
+  .m-chk{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .m-chk input{width:16px;height:16px;accent-color:var(--accent)}
+  .mini.m-bulkdel:not(:disabled){color:#c1121f;border-color:#f0c9cb}
+  .m-quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px) auto;gap:6px}
+  .m-quick input,.m-quick select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;color:var(--ink);background:#fff;min-width:0}
+  .m-quick input.err{border-color:#c1121f;background:#fff5f5}
+  .m-quick .btn{padding:8px 12px}
+  .m-body .hint{margin:6px 0 0}
+  .m-newunit{background:#fbfbfc;border-style:dashed}
   @media(max-width:540px){
     .m-row{grid-template-columns:26px minmax(0,1fr);}
     .m-row .m-act{grid-column:2;justify-content:flex-start}
     .m-row.m-unit{grid-template-columns:12px minmax(0,1fr) auto}
     .m-row.m-unit .m-act{grid-column:auto}
+    .m-row.m-topic{grid-template-columns:46px minmax(0,1fr)}
+    .m-quick{grid-template-columns:1fr auto}
+    .m-quick input{grid-column:1/-1}
   }
   /* Senkronizasyon */
   .sync-btn.on{border-color:var(--ok);color:var(--ok)}
@@ -316,7 +337,7 @@
       <label>Tarih (konu bu güne yerleşsin)
         <input type="date" id="fDate">
       </label>
-      <p class="hint">Konu seçtiğin güne girer, sonraki konular bir gün kayar. Kartı takvimde sürükleyerek de taşıyabilirsin.</p>
+      <p class="hint">Konu seçtiğin güne girer, sonraki konular bir gün kayar. Her ünitenin son konusundan sonra <b>1 gün Tekrar + Soru</b> otomatik eklenir. Yeni konu başlığı için listeden “＋ Yeni ünite oluştur…” seç.</p>
       <div class="modal-actions">
         <button class="btn primary" type="button" id="saveTopic">Kaydet</button>
         <button class="btn" type="button" id="deleteTopic">Sil</button>
@@ -652,23 +673,33 @@ function normalizePlan(plan){
     if(/^\d+$/.test(k) && typeof v==="string" && v.trim()) unitNames[k]=v;
   });
   const updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0;
-  return {start,sunday:!!raw.sunday,done,order,custom,seq,edits,removed,unitNames,updatedAt};
+  // Kullanıcının oluşturduğu üniteler (indeksleri sabit kalsın diye silinmez, gizlenir)
+  const customUnits = Array.isArray(raw.customUnits) ? raw.customUnits
+      .filter(u=>u && typeof u.name==="string")
+      .map(u=>({name:u.name,color:/^#[0-9a-f]{6}$/i.test(u.color||"")?u.color:"#4b5563",bg:/^#[0-9a-f]{6}$/i.test(u.bg||"")?u.bg:"#eceff3",hidden:!!u.hidden})) : [];
+  const purged = Array.isArray(raw.purged) ? [...new Set(raw.purged.filter(x=>typeof x==="string"))] : [];
+  purged.forEach(id=>{ if(!removed.includes(id)) removed.push(id); });
+  return {start,sunday:!!raw.sunday,done,order,custom,seq,edits,removed,unitNames,updatedAt,customUnits,purged};
 }
 function baseUnits(subject){ return SUBJECTS[subject].units; }
-function defaultUnits(subject){ return baseUnits(subject).concat([CUSTOM_UNIT]); }
+function defaultUnits(subject,plan){ return baseUnits(subject).concat([CUSTOM_UNIT],((plan&&plan.customUnits)||[]).map(u=>Object.assign({custom:true},u))); }
 function unitsFor(subject,plan){
   const names=(plan&&plan.unitNames)||{};
-  return defaultUnits(subject).map((u,i)=>names[i] ? Object.assign({},u,{name:names[i]}) : u);
+  return defaultUnits(subject,plan).map((u,i)=>names[i] ? Object.assign({},u,{name:names[i]}) : u);
 }
 function customUnitIndex(subject){ return baseUnits(subject).length; }
-function validUi(subject,ui,fallback){ return (Number.isInteger(ui) && ui>=0 && ui<=customUnitIndex(subject)) ? ui : fallback; }
+function validUi(subject,ui,fallback,plan){
+  const max=customUnitIndex(subject)+((plan&&plan.customUnits)||[]).length;
+  return (Number.isInteger(ui) && ui>=0 && ui<=max) ? ui : fallback;
+}
+const UNIT_PALETTE=[["#2563eb","#e8efff"],["#db2777","#fdeaf3"],["#059669","#e3f6ee"],["#d97706","#fdf1e1"],["#7c3aed","#f0eaff"],["#0891b2","#e2f5f9"],["#dc2626","#fde9e9"],["#65a30d","#eef7e0"],["#9333ea","#f4e9fd"],["#0f766e","#e1f3f1"]];
 function allTopics(subject,plan){
   const out=[], edits=(plan&&plan.edits)||{}, cu=customUnitIndex(subject);
   baseUnits(subject).forEach((u,ui)=>u.topics.forEach((t,ti)=>{
     const id=`b:${ui}:${ti}`, e=edits[id]||{};
-    out.push({id,t:e.t||t,ui:validUi(subject,e.ui,ui),customId:null,orig:t,origUi:ui});
+    out.push({id,t:e.t||t,ui:validUi(subject,e.ui,ui,plan),customId:null,orig:t,origUi:ui});
   }));
-  ((plan&&plan.custom)||[]).forEach(c=>out.push({id:c.id,t:c.t,ui:validUi(subject,c.ui,cu),customId:c.id}));
+  ((plan&&plan.custom)||[]).forEach(c=>out.push({id:c.id,t:c.t,ui:validUi(subject,c.ui,cu,plan),customId:c.id}));
   return out;
 }
 function naturalTopics(subject,plan){
@@ -850,8 +881,8 @@ function showModal(mode,id){
   $("#fUnitWrap").style.display = mode==="move" ? "none" : "";
   $("#deleteTopic").style.display = (mode==="edit" && item) ? "" : "none";
   const sel=$("#fUnit");
-  sel.innerHTML=units.map((u,i)=>`<option value="${i}">${escapeHTML(u.name)}</option>`).join("");
-  sel.value=String(item ? item.ui : units.length-1);
+  const selUi=item ? item.ui : defaultNewUi();
+  sel.innerHTML=unitOptions(selUi); sel.value=String(selUi); sel.dataset.prev=String(selUi);
   $("#fTopic").value = item ? item.t : "";
   $("#fTopic").classList.remove("err");
   const cur=schedById(id);
@@ -867,6 +898,7 @@ function submitEditor(){
   if(mode==="move"){ const id=editing.id; closeModal(); if(id&&dateVal) moveTopic(id,dateVal); return; }
   const text=$("#fTopic").value.trim().replace(/\s+/g," ");
   if(!text){ $("#fTopic").classList.add("err"); $("#fTopic").focus(); return; }
+  if($("#fUnit").value==="new") return;
   const ui=Number($("#fUnit").value);
   if(mode==="new"){
     plan.seq=(plan.seq||0)+1;
@@ -898,14 +930,14 @@ function setTopic(id,{t,ui}={}){
   const c=(plan.custom||[]).find(x=>x.id===id);
   if(c){
     if(typeof t==="string" && t.trim()) c.t=t.trim();
-    if(ui!==undefined) c.ui=validUi(state.subject,ui,cu);
+    if(ui!==undefined) c.ui=validUi(state.subject,ui,cu,plan);
     return true;
   }
   const base=topicById(id);
   if(!base || base.customId) return false;
   const e=Object.assign({},plan.edits[id]||{});
   if(typeof t==="string" && t.trim()){ const v=t.trim(); if(v===base.orig) delete e.t; else e.t=v; }
-  if(ui!==undefined){ const v=validUi(state.subject,ui,base.origUi); if(v===base.origUi) delete e.ui; else e.ui=v; }
+  if(ui!==undefined){ const v=validUi(state.subject,ui,base.origUi,plan); if(v===base.origUi) delete e.ui; else e.ui=v; }
   if(Object.keys(e).length) plan.edits[id]=e; else delete plan.edits[id];
   return true;
 }
@@ -943,8 +975,9 @@ function restoreTopic(id){
   plan.order=order; save(); render(); renderManage();
 }
 function restoreAll(){
-  [...curPlan().removed].forEach(id=>{ if(topicById(id)) restoreTopic(id); });
-  curPlan().removed=[]; save(); render(); renderManage();
+  const plan=curPlan(), purged=new Set(plan.purged||[]);
+  [...plan.removed].forEach(id=>{ if(!purged.has(id) && topicById(id)) restoreTopic(id); });
+  plan.removed=[...purged]; save(); render(); renderManage();
 }
 // Kalıcı sil (yalnızca kendi eklediğin konular)
 function purgeTopic(id){
@@ -958,10 +991,78 @@ function purgeTopic(id){
   save(); render(); renderManage();
 }
 function renameUnit(ui,value){
-  const plan=curPlan(), def=defaultUnits(state.subject)[ui];
+  const plan=curPlan(), def=defaultUnits(state.subject,plan)[ui];
   if(!def) return;
   const text=String(value||"").trim().replace(/\s+/g," ");
-  if(!text || text===def.name) delete plan.unitNames[ui]; else plan.unitNames[ui]=text;
+  if(def.custom){
+    if(text) plan.customUnits[ui-customUnitIndex(state.subject)-1].name=text;
+    delete plan.unitNames[ui];
+  }else if(!text || text===def.name) delete plan.unitNames[ui]; else plan.unitNames[ui]=text;
+  save(); render(); renderManage();
+}
+// Yeni ünite oluştur → indeksini döndür. Ünitenin son konusundan sonra 1 gün Tekrar + Soru otomatik eklenir.
+function createUnit(name){
+  const text=String(name||"").trim().replace(/\s+/g," ");
+  if(!text) return null;
+  const plan=curPlan(), cu=customUnitIndex(state.subject);
+  const existing=curUnits().findIndex((u,i)=>!u.hidden && u.name.toLocaleLowerCase("tr")===text.toLocaleLowerCase("tr"));
+  if(existing>=0) return existing;
+  const [color,bg]=UNIT_PALETTE[plan.customUnits.length%UNIT_PALETTE.length];
+  plan.customUnits.push({name:text,color,bg,hidden:false});
+  save();
+  return cu+plan.customUnits.length;
+}
+function promptNewUnit(){ const n=prompt("Yeni ünite adı (konu başlığı):"); return n===null ? null : createUnit(n); }
+function deleteUnit(ui){
+  const plan=curPlan(), cu=customUnitIndex(state.subject), k=ui-cu-1;
+  if(!plan.customUnits[k]) return;
+  if(curTopics().some(t=>t.ui===ui)){ alert("Önce bu ünitedeki konuları sil veya başka üniteye taşı."); return; }
+  plan.customUnits[k].hidden=true;
+  // çöp kutusundaki konuları "Kendi Konularım"a al
+  plan.custom.forEach(c=>{ if(c.ui===ui) c.ui=cu; });
+  save(); render(); renderManage();
+}
+function unitOptions(selected){
+  const units=curUnits();
+  return units.map((u,i)=>u.hidden?"":`<option value="${i}"${i===selected?" selected":""}>${escapeHTML(u.name)}</option>`).join("")+`<option value="new">＋ Yeni ünite oluştur…</option>`;
+}
+// Yeni konu için varsayılan ünite: takvimdeki son konunun ünitesi
+function defaultNewUi(){ const t=curTopics(); return t.length ? t[t.length-1].ui : customUnitIndex(state.subject); }
+function handleUnitSelect(sel,onPick){
+  if(sel.value!=="new"){ sel.dataset.prev=sel.value; if(onPick) onPick(Number(sel.value)); return; }
+  const ui=promptNewUnit();
+  const keep=ui==null ? Number(sel.dataset.prev||defaultNewUi()) : ui;
+  if(onPick) onPick(keep);
+  sel.innerHTML=unitOptions(keep); sel.value=String(keep); sel.dataset.prev=String(keep);
+  if(ui!=null){ render(); renderManageKeep(); }
+}
+function restorePurged(){
+  const plan=curPlan();
+  plan.purged=[]; trashHidden=false;
+  save(); render(); renderManage();
+}
+// Toplu silme
+function removeTopics(ids){
+  ids=ids.filter(id=>topicById(id));
+  if(!ids.length) return;
+  const all=ids.length===curTopics().length;
+  if(!confirm(`${all?"TÜM konular":ids.length+" konu"} silinsin mi?\nTakvim ve konu/gün numaraları yeniden sıralanacak. (Silinenler bölümünden geri yükleyebilirsin.)`)) return;
+  const plan=curPlan(), set=new Set(ids);
+  ids.forEach(id=>{ if(!plan.removed.includes(id)) plan.removed.push(id); });
+  plan.order=(plan.order||[]).filter(x=>!set.has(x));
+  manageSel.clear();
+  save(); render(); renderManage();
+}
+function emptyTrash(){
+  const plan=curPlan();
+  if(!plan.removed.length) return;
+  if(!confirm("Silinen konular listeden temizlensin mi?\nKendi eklediğin konular kalıcı silinir; hazır müfredat konuları gizlenir (istersen sonra geri getirebilirsin).")) return;
+  const rm=new Set(plan.removed);
+  plan.custom=plan.custom.filter(c=>!rm.has(c.id));
+  Object.keys(plan.done).forEach(k=>{ const id=k.slice(k.indexOf(":")+1); if(rm.has(id)) delete plan.done[k]; });
+  plan.purged=[...new Set([...(plan.purged||[]),...plan.removed.filter(id=>id.startsWith("b:"))])];
+  plan.removed=plan.purged.slice();
+  trashHidden=true;
   save(); render(); renderManage();
 }
 function resetAllNames(){
@@ -1264,33 +1365,83 @@ window.addEventListener("resize",()=>closeCtxMenu());
 window.addEventListener("blur",()=>closeCtxMenu());
 
 /* ---------- konu yönetimi bölümü ---------- */
+let manageSel=new Set(), trashHidden=true, quickUi=null;
 function openManage(){ $("#manageModal").classList.add("open"); renderManage(); }
+function renderManageKeep(){ const q=$("#quickTopic"), v=q?q.value:""; renderManage(); const q2=$("#quickTopic"); if(q2){ q2.value=v; } }
+function toggleSel(id,on){ if(on) manageSel.add(id); else manageSel.delete(id); renderManage(); }
+function selectAllTopics(on){ manageSel=new Set(on?curTopics().map(t=>t.id):[]); renderManage(); }
+function selectUnitTopics(ui){
+  const ids=curTopics().filter(t=>t.ui===ui).map(t=>t.id);
+  const allIn=ids.length && ids.every(id=>manageSel.has(id));
+  ids.forEach(id=>allIn?manageSel.delete(id):manageSel.add(id));
+  renderManage();
+}
+function quickAdd(){
+  const inp=$("#quickTopic"), sel=$("#quickUnit");
+  const text=inp.value.trim().replace(/\s+/g," ");
+  if(!text){ inp.classList.add("err"); inp.focus(); return; }
+  if(sel.value==="new") return;
+  const plan=curPlan(), ui=Number(sel.value);
+  plan.seq=(plan.seq||0)+1;
+  const id=`c${plan.seq}`;
+  plan.custom.push({id,t:text,ui});
+  plan.order=curTopics().map(x=>x.id).filter(x=>x!==id).concat([id]);
+  quickUi=ui;
+  save(); render(); renderManage();
+  const body=$("#manageBody"); const row=body.querySelector(`[data-row="${id}"]`); if(row && row.scrollIntoView) row.scrollIntoView({block:"nearest"});
+  const q=$("#quickTopic"); if(q) q.focus();
+}
 function closeManage(){ $("#manageModal").classList.remove("open"); }
 function renderManage(){
   const modal=$("#manageModal");
   if(!modal.classList.contains("open")) return;
   const body=$("#manageBody"), scroll=body.scrollTop;
-  const plan=curPlan(), units=curUnits(), defs=defaultUnits(state.subject);
+  const plan=curPlan(), units=curUnits(), defs=defaultUnits(state.subject,plan);
   const topics=curTopics(), sched=schedule();
   const dateOf={}, dayOf={}; sched.forEach(p=>{ if(p.kind==="topic"){ dateOf[p.id]=p.date; dayOf[p.id]=p.day; } });
   const names={tarih:"Tarih",cografya:"Coğrafya",vatandaslik:"Vatandaşlık"};
   $("#manageTitle").textContent=`📝 ${names[state.subject]} · Konuları yönet`;
   const usage=units.map((_,ui)=>topics.filter(t=>t.ui===ui).length);
+  [...manageSel].forEach(id=>{ if(!topics.some(t=>t.id===id)) manageSel.delete(id); });
   const unitRows=units.map((u,ui)=>{
-    const changed=!!plan.unitNames[ui];
+    if(u.hidden) return "";
+    const changed=!!plan.unitNames[ui] && !u.custom;
+    const unitIds=topics.filter(t=>t.ui===ui).map(t=>t.id);
+    const unitAll=unitIds.length && unitIds.every(id=>manageSel.has(id));
     return `<div class="m-row m-unit">
       <i class="m-dot" style="background:${u.color}"></i>
       <input type="text" maxlength="120" value="${escapeHTML(u.name)}" aria-label="Ünite adı" data-unit="${ui}" onchange="renameUnit(${ui},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-      <small class="m-meta">${usage[ui]} konu</small>
-      <span class="m-act">${changed?`<button type="button" class="mini" title="Varsayılan ada dön: ${escapeHTML(defs[ui].name)}" onclick="renameUnit(${ui},'')">↺</button>`:""}</span>
+      <small class="m-meta">${usage[ui]} konu${usage[ui]?" + 1 tekrar":""}</small>
+      <span class="m-act">
+        ${unitIds.length?`<button type="button" class="mini" title="Bu ünitenin konularını ${unitAll?"seçimden çıkar":"seç"}" onclick="selectUnitTopics(${ui})">${unitAll?"☑":"☐"} Seç</button>`:""}
+        ${changed?`<button type="button" class="mini" title="Varsayılan ada dön: ${escapeHTML(defs[ui].name)}" onclick="renameUnit(${ui},'')">↺</button>`:""}
+        ${u.custom?`<button type="button" class="mini m-del" title="Üniteyi sil" onclick="deleteUnit(${ui})">🗑</button>`:""}
+      </span>
     </div>`;
   }).join("");
+  const nSel=manageSel.size, allSel=topics.length>0 && nSel===topics.length;
+  if(quickUi==null || !units[quickUi] || units[quickUi].hidden) quickUi=defaultNewUi();
+  const quick=`<div class="m-quick">
+      <input type="text" id="quickTopic" maxlength="200" placeholder="Yeni konu adı yaz, Enter’a bas…" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAdd();}" oninput="this.classList.remove('err')">
+      <select id="quickUnit" aria-label="Ünite" data-prev="${quickUi}" onchange="handleUnitSelect(this,v=>quickUi=v)">${unitOptions(quickUi)}</select>
+      <button type="button" class="btn add-btn" onclick="quickAdd()">＋ Ekle</button>
+    </div>
+    <p class="hint">Konular takvimin sonuna eklenir. Her ünitenin son konusundan sonra <b>1 gün Tekrar + Soru</b> otomatik gelir.</p>`;
+  const bulk=topics.length?`<div class="m-bulk">
+      <label class="m-chk"><input type="checkbox" ${allSel?"checked":""} onchange="selectAllTopics(this.checked)"> Tümünü seç</label>
+      <span class="m-meta">${nSel?`${nSel} konu seçili`:"Silmek için konuları işaretle"}</span>
+      <span class="m-act">
+        ${nSel?`<button type="button" class="mini" onclick="selectAllTopics(false)">Seçimi kaldır</button>`:""}
+        <button type="button" class="mini m-del m-bulkdel" ${nSel?"":"disabled"} onclick="removeTopics([...manageSel])">🗑 Seçilenleri sil${nSel?` (${nSel})`:""}</button>
+      </span>
+    </div>`:"";
   const topicRows=topics.length ? topics.map((t,i)=>{
     const u=units[t.ui]||CUSTOM_UNIT;
     const renamed=!t.customId && t.t!==t.orig;
     const d=dateOf[t.id] ? fmt(parse(dateOf[t.id]),{day:"numeric",month:"short"}) : "";
-    return `<div class="m-row">
-      <span class="m-num" title="${dayOf[t.id]||""}. gün">${i+1}.</span>
+    const sel=manageSel.has(t.id);
+    return `<div class="m-row m-topic${sel?" sel":""}" data-row="${t.id}">
+      <label class="m-num" title="Seç"><input type="checkbox" ${sel?"checked":""} aria-label="${i+1}. konuyu seç" onchange="toggleSel('${t.id}',this.checked)"><span>${i+1}.</span></label>
       <div class="m-main">
         <input type="text" maxlength="200" value="${escapeHTML(t.t)}" aria-label="${i+1}. konunun adı" onchange="renameTopic('${t.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=this.defaultValue;this.blur();event.stopPropagation();}">
         <small class="m-meta"><i class="m-dot" style="background:${u.color}"></i>${escapeHTML(u.name)}${d?` · ${escapeHTML(d)} · ${dayOf[t.id]}. gün`:""}${t.customId?" · eklenen":""}${renamed?" · adı değişti":""}</small>
@@ -1301,8 +1452,9 @@ function renderManage(){
         <button type="button" class="mini m-del" title="Sil" onclick="removeTopic('${t.id}')">🗑</button>
       </span>
     </div>`;
-  }).join("") : `<p class="hint">Hiç konu yok.</p>`;
-  const trash=plan.removed.map(id=>topicById(id)).filter(Boolean);
+  }).join("") : `<p class="hint">Hiç konu yok. Yukarıdan sıfırdan konu ekleyebilirsin; önce “＋ Yeni ünite oluştur…” ile konu başlığını aç.</p>`;
+  const purged=new Set(plan.purged||[]);
+  const trash=plan.removed.filter(id=>!purged.has(id)).map(id=>topicById(id)).filter(Boolean);
   const trashRows=trash.map(t=>{
     const u=units[t.ui]||CUSTOM_UNIT;
     return `<div class="m-row m-trash">
@@ -1317,9 +1469,18 @@ function renderManage(){
   body.innerHTML=`
     <h4>Üniteler <small>(adı değiştirmek için yaz, Enter’a bas)</small></h4>
     <div class="m-list">${unitRows}</div>
+    <div class="m-list"><div class="m-row m-unit m-newunit"><i class="m-dot" style="background:#cbd5e1"></i><span class="m-meta">Yeni konu başlığı (ünite) ekle</span><span></span><span class="m-act"><button type="button" class="mini" onclick="const u=promptNewUnit();if(u!=null){quickUi=u;render();renderManageKeep();}">＋ Yeni ünite</button></span></div></div>
+    <h4>Konu ekle</h4>
+    ${quick}
     <h4>Konular <small>(${topics.length} konu · takvim sırasıyla numaralı)</small></h4>
+    ${bulk}
     <div class="m-list">${topicRows}</div>
-    ${trash.length?`<h4>🗑 Silinen konular <small>(${trash.length})</small> <button type="button" class="mini" onclick="restoreAll()">Tümünü geri yükle</button></h4><div class="m-list">${trashRows}</div>`:""}`;
+    ${trash.length?`<h4>🗑 Silinen konular <small>(${trash.length})</small>
+      <button type="button" class="mini" onclick="trashHidden=!trashHidden;renderManageKeep()">${trashHidden?"Göster":"Gizle"}</button>
+      <button type="button" class="mini" onclick="restoreAll()">Tümünü geri yükle</button>
+      <button type="button" class="mini m-del" onclick="emptyTrash()">Kalıcı temizle</button></h4>
+      ${trashHidden?"":`<div class="m-list">${trashRows}</div>`}`:""}
+    ${(plan.purged||[]).length?`<p class="hint">Hazır müfredattan ${plan.purged.length} konu kalıcı temizlendi. <button type="button" class="mini" onclick="restorePurged()">↩ Silinenlere geri getir</button></p>`:""}`;
   body.scrollTop=scroll;
 }
 
@@ -1501,6 +1662,7 @@ $("#saveTopic").onclick=submitEditor;
 $("#deleteTopic").onclick=deleteTopic;
 $("#cancelTopic").onclick=closeModal;
 $("#manageBtn").onclick=openManage;
+$("#fUnit").addEventListener("change",e=>handleUnitSelect(e.target));
 $("#syncBtn").onclick=openSync;
 $("#closeSync").onclick=closeSync;
 $("#syncModal").addEventListener("click",e=>{ if(e.target.id==="syncModal") closeSync(); });
