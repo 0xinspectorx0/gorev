@@ -239,6 +239,20 @@
     .m-quick{grid-template-columns:1fr auto}
     .m-quick input{grid-column:1/-1}
   }
+  /* Tek başlık + ünite sonu */
+  .calendar-task .task-title{grid-column:2;font-weight:700;color:#1f2430;font-size:12px;line-height:1.3;-webkit-line-clamp:4}
+  .calendar-task.done .task-title{color:var(--muted)}
+  .brk-dot{font-size:10px}
+  .legend-tip{color:var(--muted);font-style:italic}
+  .mini.m-brk{opacity:.55}
+  .mini.m-brk.on{opacity:1;background:var(--accent);border-color:var(--accent);color:#fff}
+  .m-row.m-topic{border-left:4px solid var(--seg,var(--line))}
+  .m-break{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:-2px 0 4px 22px;border:1px dashed var(--seg,var(--line));border-radius:10px;font-size:12px;font-weight:700;color:#334155;background:repeating-linear-gradient(135deg,#fbfbfd,#fbfbfd 7px,#f2f4f8 7px,#f2f4f8 14px)}
+  .m-break small{font-weight:400;color:var(--muted)}
+  .m-break .mini{margin-left:auto}
+  .chk-line{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;cursor:pointer}
+  .chk-line input{width:16px!important;height:16px;accent-color:var(--accent)}
+  .m-quick{grid-template-columns:minmax(0,1fr) auto auto!important}
   /* Kaydet durumu */
   #editModal{z-index:95}
   .m-state{margin-left:auto;font-size:12px;color:var(--muted);align-self:center}
@@ -294,7 +308,7 @@
 <header data-subject="tarih" id="hero">
   <div class="wrap">
     <h1 id="heroTitle">📜 KPSS Lisans Tarih Çalışma Takvimi</h1>
-    <p id="heroSub">Her gün 1 konu + 1 Tekrar + Soru · Her üniteden sonra 1 tam gün Tekrar + Soru</p>
+    <p id="heroSub">Her gün 1 konu + 1 Tekrar + Soru · “Ünite sonu” dediğin konudan sonra 1 tam gün Tekrar + Soru</p>
   </div>
 </header>
 
@@ -339,13 +353,11 @@
       <label id="fTopicWrap">Konu adı
         <input type="text" id="fTopic" maxlength="200" placeholder="Örn. KPSS deneme analizi ve yanlış defteri">
       </label>
-      <label id="fUnitWrap">Ünite
-        <select id="fUnit"></select>
-      </label>
+      <label class="chk-line" id="fBreakWrap"><input type="checkbox" id="fBreak"> 🔁 Ünite sonu — bu konudan sonra 1 gün Tekrar + Soru ekle</label>
       <label>Tarih (konu bu güne yerleşsin)
         <input type="date" id="fDate">
       </label>
-      <p class="hint">Konu seçtiğin güne girer, sonraki konular bir gün kayar. Her ünitenin son konusundan sonra <b>1 gün Tekrar + Soru</b> otomatik eklenir. Yeni konu başlığı için listeden “＋ Yeni ünite oluştur…” seç.</p>
+      <p class="hint">Konu seçtiğin güne girer, sonraki konular bir gün kayar. “Ünite sonu” işaretlersen ardından <b>1 gün Tekrar + Soru</b> eklenir (takvimde konuya sağ tıklayarak da yapabilirsin).</p>
       <div class="modal-actions">
         <button class="btn primary" type="button" id="saveTopic">Kaydet</button>
         <button class="btn" type="button" id="deleteTopic">Sil</button>
@@ -359,7 +371,7 @@
         <h3 id="manageTitle">📝 Konuları yönet</h3>
         <button class="btn" type="button" id="closeManage" aria-label="Kapat">✕</button>
       </div>
-      <p class="hint">Konu ve ünite adlarını doğrudan düzenle, 🗑 ile sil, ✏️ ile ünite/tarih değiştir. Silince takvim ve konu/gün numaraları otomatik yeniden sıralanır. Değişiklikler <b>💾 Kaydet</b>’e basınca kaydedilir ve tüm cihazlara gönderilir; <b>İptal</b> hepsini geri alır.</p>
+      <p class="hint">Konu adlarını doğrudan düzenle, 🔁 ile ünite sonu yap (ardına 1 gün Tekrar + Soru), 🗑 ile sil, ✏️ ile tarih değiştir. Silince takvim ve konu/gün numaraları otomatik yeniden sıralanır. Değişiklikler <b>💾 Kaydet</b>’e basınca kaydedilir ve tüm cihazlara gönderilir; <b>İptal</b> hepsini geri alır.</p>
       <div class="m-body" id="manageBody"></div>
       <div class="modal-actions">
         <button class="btn add-btn" type="button" id="manageAdd">＋ Konu ekle</button>
@@ -412,100 +424,117 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Konu seçenekleri" hidden></div>
-  <footer>İpucu: Takvimde bir konu kartını başka güne sürükleyebilir, “＋ Konu ekle” ile kendi konunu ekleyebilir, bir konuya sağ tıklayarak (mobilde basılı tutarak) düzenleme seçeneklerini açabilir, “📝 Konuları yönet” ile tüm konu ve ünite adlarını düzenleyip silebilirsin. Liste görünümünde ↑ ↓ ve 📅 ile de taşınır. İlerleme ve eklediğin konular tarayıcında saklanır.</footer>
+  <footer>İpucu: Takvimde bir konu kartını başka güne sürükleyebilir, “＋ Konu ekle” ile kendi konunu ekleyebilir, bir konuya sağ tıklayarak (mobilde basılı tutarak) düzenleme seçeneklerini açabilir, “Ünite sonu” diyerek ardına 1 gün Tekrar + Soru ekleyebilir, “📝 Konuları yönet” ile tüm konuları düzenleyip silebilirsin. Liste görünümünde ↑ ↓ ve 📅 ile de taşınır. İlerleme ve eklediğin konular tarayıcında saklanır.</footer>
 </div>
 
 <script>
 const SUBJECTS = {
 tarih: {
   title: "📜 KPSS Lisans Tarih Çalışma Takvimi",
-  sub: "Her gün 1 konu + 1 Tekrar + Soru · Her üniteden sonra 1 tam gün Tekrar + Soru",
-  units: [
-  {name:"İslamiyet Öncesi Türk Tarihi", color:"#8a5a2b", bg:"#f5ebe0", topics:[
-    "Türklerin ana yurdu, göçler ve ilk kültür merkezleri (Anav, Afanasyevo, Andronovo, Karasuk, Tagar)",
-    "Asya Hun Devleti (Teoman, Mete Han, onlu sistem)",
-    "Avrupa Hun Devleti ve Ak Hunlar (Kavimler Göçü, Attila)",
-    "I. Kök Türk Devleti (Bumin Kağan, İstemi Yabgu)",
-    "II. Kök Türk (Kutluk) Devleti ve Orhun Yazıtları",
-    "Uygur Devleti (yerleşik hayat, Maniheizm)",
-    "Diğer Türk toplulukları (Avar, Hazar, Bulgar, Peçenek, Kuman, Macar, Türgiş, Karluk, Kırgız)",
-    "İslamiyet öncesi Türk kültürü I: Devlet yönetimi, kut anlayışı, kurultay, ordu",
-    "İslamiyet öncesi Türk kültürü II: Din, sosyal-ekonomik hayat, yazı, sanat, edebiyat"
-  ]},
-  {name:"İlk Türk-İslam Devletleri", color:"#2d6a4f", bg:"#e3f1ea", topics:[
-    "İslamiyet'in doğuşu ve Dört Halife Dönemi",
-    "Emeviler, Abbasiler ve Türklerin İslamiyet'e geçişi (Talas Savaşı)",
-    "Karahanlılar, Tolunoğulları ve İhşidiler",
-    "Gazneliler (Gazneli Mahmut, Hint seferleri)",
-    "Büyük Selçuklu Devleti (Dandanakan, Pasinler, Malazgirt, Katvan)",
-    "Türk-İslam devletleri kültür ve medeniyeti (Nizamiye, ikta, Divan-ı Saltanat)"
-  ]},
-  {name:"Türkiye Selçuklu Tarihi", color:"#1d4e89", bg:"#e2ecf8", topics:[
-    "I. Beylikler Dönemi (Saltuklu, Danişmendli, Mengücekli, Artuklu, Çaka) ve Haçlı Seferleri",
-    "Türkiye Selçuklu Devleti kuruluşu: Süleyman Şah'tan Miryokefalon'a",
-    "Türkiye Selçuklu yükselişi, Kösedağ ve Moğol hakimiyeti; Harzemşahlar, Eyyubiler, Memlükler",
-    "Türkiye Selçuklu kültür ve medeniyeti (Ahilik, ticaret, kervansaraylar, mimari)"
-  ]},
-  {name:"Osmanlı Siyasi Tarihi", color:"#b4432c", bg:"#fbe7e1", topics:[
-    "II. Beylikler Dönemi ve Osmanlı'nın kuruluşu (Osman Bey, Orhan Bey)",
-    "I. Murat ve Yıldırım Bayezid dönemi, Ankara Savaşı",
-    "Fetret Devri, Çelebi Mehmet ve II. Murat dönemi",
-    "Fatih Sultan Mehmet ve İstanbul'un Fethi",
-    "II. Bayezid ve Yavuz Sultan Selim dönemi",
-    "Kanuni Sultan Süleyman dönemi ve Osmanlı denizciliği",
-    "Avrupa'da yeni çağ: Coğrafi Keşifler, Rönesans ve Reform",
-    "17. yüzyıl Duraklama: iç isyanlar ve ıslahatçılar",
-    "17. yüzyıl dış politika: Zitvatorok, Kasr-ı Şirin, II. Viyana, Karlofça",
-    "18. yüzyıl Gerileme: Lale Devri ve ıslahatlar",
-    "18. yüzyıl dış politika: Prut, Pasarofça, Belgrad, Küçük Kaynarca, Yaş",
-    "Avrupa'da gelişmeler: Aydınlanma, Fransız İhtilali, Sanayi İnkılabı",
-    "19. yüzyıl: III. Selim, II. Mahmut ıslahatları ve Sened-i İttifak",
-    "19. yüzyıl isyanlar: Sırp, Yunan, Mehmet Ali Paşa ve Boğazlar Meselesi",
-    "Tanzimat ve Islahat Fermanları, Kırım Savaşı, Paris Antlaşması",
-    "I. Meşrutiyet, 93 Harbi, Ayastefanos ve Berlin Antlaşmaları",
-    "Osmanlı'da fikir akımları (Osmanlıcılık, İslamcılık, Türkçülük, Batıcılık)"
-  ]},
-  {name:"Osmanlı Kültür ve Medeniyeti", color:"#7b3fa0", bg:"#f0e6f7", topics:[
-    "Osmanlı merkez teşkilatı: padişah, Divan-ı Hümayun, saray (Enderun-Birun)",
-    "Taşra teşkilatı, toprak sistemi (tımar, iltizam, malikane) ve ordu",
-    "Osmanlı toplum yapısı, ekonomi, hukuk, eğitim, bilim ve sanat"
-  ]},
-  {name:"20. Yüzyıl Başlarında Osmanlı", color:"#c77d0a", bg:"#fbf0d9", topics:[
-    "II. Meşrutiyet, 31 Mart Vakası ve Trablusgarp Savaşı",
-    "Balkan Savaşları ve sonuçları",
-    "I. Dünya Savaşı: nedenleri ve Osmanlı cepheleri",
-    "I. Dünya Savaşı sonu: gizli antlaşmalar, Mondros, Paris Barış Konferansı"
-  ]},
-  {name:"Kurtuluş Savaşı", color:"#c1121f", bg:"#fde2e4", topics:[
-    "Cemiyetler (yararlı-zararlı) ve işgaller",
-    "Mustafa Kemal'in Samsun'a çıkışı, Havza ve Amasya Genelgeleri",
-    "Erzurum ve Sivas Kongreleri, Amasya Görüşmeleri",
-    "Son Osmanlı Mebusan Meclisi, Misak-ı Milli ve TBMM'nin açılışı",
-    "TBMM'ye karşı isyanlar ve alınan tedbirler, Sevr Antlaşması",
-    "Doğu ve Güney Cepheleri (Gümrü, Moskova, Kars, Ankara Antlaşmaları)",
-    "Batı Cephesi: düzenli ordu, I. ve II. İnönü Savaşları",
-    "Kütahya-Eskişehir, Sakarya Meydan Muharebesi ve Büyük Taarruz",
-    "Mudanya Ateşkesi, saltanatın kaldırılması ve Lozan Barış Antlaşması"
-  ]},
-  {name:"Atatürk İlke ve İnkılapları", color:"#0f766e", bg:"#dcf3f0", topics:[
-    "Siyasi alanda inkılaplar (Cumhuriyet'in ilanı, halifeliğin kaldırılması, anayasalar)",
-    "Hukuk, eğitim ve kültür alanında inkılaplar",
-    "Toplumsal ve ekonomik alanda inkılaplar (İzmir İktisat Kongresi, kılık-kıyafet, Soyadı)",
-    "Atatürk dönemi iç politika: çok partili hayat denemeleri ve isyanlar",
-    "Atatürk ilkeleri (Cumhuriyetçilik, Milliyetçilik, Halkçılık, Devletçilik, Laiklik, İnkılapçılık)"
-  ]},
-  {name:"Dış Politika ve Çağdaş Tarih", color:"#334155", bg:"#e6eaf0", topics:[
-    "Atatürk dönemi dış politika I: Musul, nüfus mübadelesi, Milletler Cemiyeti",
-    "Atatürk dönemi dış politika II: Balkan Antantı, Montrö, Sadabat Paktı, Hatay",
-    "İki savaş arası dönem ve II. Dünya Savaşı'nda Türkiye",
-    "Soğuk Savaş dönemi ve Türkiye (NATO, Kore, Kıbrıs)",
-    "Yumuşama dönemi, Soğuk Savaş sonrası ve küreselleşen dünyada Türkiye"
-  ]}
+  sub: "Her gün 1 konu + 1 Tekrar + Soru · “Ünite sonu” dediğin konudan sonra 1 tam gün Tekrar + Soru",
+  contentVersion: 2,
+  // Varsayılan ünite sonları (1’den başlayan konu sırası); sağ tıkla değiştirilebilir
+  breakAfter: [20, 51, 83, 93],
+  palette: [["#8a5a2b","#f5ebe0"],["#2d6a4f","#e3f1ea"],["#1d4e89","#e2ecf8"],["#b4432c","#fbe7e1"],["#7b3fa0","#f0e6f7"],["#c77d0a","#fbf0d9"],["#c1121f","#fde2e4"],["#0f766e","#dcf3f0"],["#334155","#e6eaf0"]],
+  items: [
+    "İlk Türk Devletleri 1. Bölüm",
+    "İlk Türk Devletleri 2. Bölüm",
+    "İlk Türk Devletleri 3. Bölüm",
+    "İlk Türk Devletleri 4. Bölüm",
+    "İlk Türklerde Devlet Yönetimi",
+    "İlk Türk Devletleri Hukuk, Ordu, Toplumsal Yapı",
+    "İlk Türk Devletleri Bilim, Sanat, Din, Yazı, Dili ve Edebiyatı",
+    "Türk-İslam Tarihi: Talas Savaşı, Türklerin İslamiyet'in Kabulü",
+    "Karahanlılar, Gazneliler",
+    "Büyük Selçuklular, Atabeylikler",
+    "Mısır'da Kurulan Türk-İslam Devletleri, Moğollar",
+    "Türkiye Tarihi 1: Beylikler",
+    "Türkiye Tarihi 2: Anadolu Selçukları",
+    "Türkiye Tarihi 3: 2. Beylikler",
+    "Haçlı Seferleri, Yakın Doğu ve Anadolu Devletleri",
+    "Türk-İslam Devlet ve Ülke Yönetimi",
+    "Türk-İslam Toprak ve Ordu Sistemi",
+    "Türk-İslam Hukuk ve Ekonomi Sistemi",
+    "Türk-İslam Yazı, Dil ve Edebiyat, Bilim",
+    "Türk-İslam Sanat ve Mimari",
+    "Osmanlı Kuruluş 1. Bölüm",
+    "Osmanlı Kuruluş 2. Bölüm",
+    "Osmanlı Kuruluş 3. Bölüm",
+    "Osmanlı Dünya Gücü 1. Bölüm",
+    "Osmanlı Dünya Gücü 2. Bölüm",
+    "Osmanlı Dünya Gücü 3. Bölüm",
+    "Osmanlı Dünya Gücü 4. Bölüm",
+    "Osmanlı Dünya Gücü 5. Bölüm",
+    "Osmanlı Kültür Medeniyeti: Devlet Yönetimi 1. Bölüm",
+    "Osmanlı Kültür Medeniyeti: Devlet Yönetimi 2. Bölüm",
+    "Osmanlı Kültür Medeniyeti: Ülke Yönetimi",
+    "Osmanlı'da Toprak Sistemi ve Ordu",
+    "Osmanlı'da Eğitim, Toplum Yapısı",
+    "Osmanlı'da Ekonomi",
+    "Osmanlı'da Hukuk, Sanat, Basın Yayın",
+    "Osmanlı'da Mimari, Yazı, Dil, Edebiyat",
+    "Osmanlı'da Bilim ve İnsanları",
+    "Osmanlı XVII. Yüzyıl Siyasi Tarihi 1. Bölüm",
+    "Osmanlı XVII. Yüzyıl Siyasi Tarihi 2. Bölüm",
+    "Osmanlı XVII. Yüzyıl Islahatları",
+    "XVIII. Yüzyıl Siyasi Tarihi 1. Bölüm",
+    "XVIII. Yüzyıl Siyasi Tarihi 2. Bölüm ve Islahatları",
+    "Avrupa Tarihi Özet",
+    "XIX. Yüzyıl Siyasi Tarih 1. Bölüm",
+    "XIX. Yüzyıl Siyasi Tarih 2. Bölüm",
+    "XIX. Yüzyıl Siyasi Tarih 3. Bölüm",
+    "XIX. Yüzyıl Islahatları 1. Bölüm",
+    "XIX. Yüzyıl Islahatları 2. Bölüm",
+    "XIX. Yüzyıl Islahatları 3. Bölüm",
+    "İkinci Meşrutiyet ve 31 Mart İsyanı",
+    "Türk Demokrasi Tarihi ve Fikir Akımları",
+    "Mustafa Kemal ve Trablusgarp Savaşı",
+    "Balkan Savaşları",
+    "I. Dünya Savaşı'nın Başlaması",
+    "I. Dünya Savaşı Cepheleri 1. Bölüm",
+    "I. Dünya Savaşı Cepheleri 2. Bölüm",
+    "Gizli Antlaşmalar, Wilson İlkeleri",
+    "Mondros Ateşkesi, İlk İşgaller",
+    "Dünya Savaşı'nın Sonuçları, Ateşkes ve Barış Antlaşmaları",
+    "Paris Barış Konferansı, İzmir'in İşgali, Raporlar",
+    "Cemiyetler, Kuva-yı Milliye",
+    "Millî Mücadele Hazırlık Dönemi 1. Bölüm",
+    "Millî Mücadele Hazırlık Dönemi 2. Bölüm",
+    "Millî Mücadele Hazırlık Dönemi 3. Bölüm",
+    "Millî Mücadele Basın ve Yayın",
+    "TBMM Dönemi 1. Bölüm",
+    "TBMM Dönemi 2. Bölüm",
+    "TBMM Dönemi 3. Bölüm",
+    "Kurtuluş Savaşı 1. Bölüm",
+    "Kurtuluş Savaşı 2. Bölüm (Akıllı Tahta Harita)",
+    "Kurtuluş Savaşı 3. Bölüm",
+    "Kurtuluş Savaşı 4. Bölüm",
+    "Saltanatın Kaldırılması ve Lozan Konferansı",
+    "İç Politika 1. Bölüm",
+    "İç Politika 2. Bölüm",
+    "Atatürk İlkeleri",
+    "Atatürk İnkılapları 1. Bölüm",
+    "Atatürk İnkılapları 2. Bölüm",
+    "Atatürk İnkılapları 3. Bölüm",
+    "Atatürk İnkılapları 4. Bölüm",
+    "Cumhuriyet'in Önemli Şahsiyetleri ve Atatürk",
+    "Dış Politika 1. Bölüm",
+    "Dış Politika 2. Bölüm",
+    "XX. Yüzyıl Başlarında Dünya 1. Bölüm",
+    "XX. Yüzyıl Başlarında Dünya 2. Bölüm",
+    "II. Dünya Savaşı 1. Bölüm",
+    "II. Dünya Savaşı 2. Bölüm",
+    "Soğuk Savaş Dönemi 1. Bölüm",
+    "Soğuk Savaş Dönemi 2. Bölüm",
+    "Yumuşama Dönemi 1. Bölüm",
+    "Yumuşama Dönemi 2. Bölüm",
+    "Küreselleşen Dünya 1. Bölüm",
+    "Küreselleşen Dünya 2. Bölüm"
   ]
 },
 cografya: {
   title: "🗺️ KPSS Lisans Coğrafya Çalışma Takvimi",
-  sub: "Her gün 1 konu + 1 Tekrar + Soru · Her üniteden sonra 1 tam gün Tekrar + Soru",
+  sub: "Her gün 1 konu + 1 Tekrar + Soru · “Ünite sonu” dediğin konudan sonra 1 tam gün Tekrar + Soru",
   units: [
   {name:"Coğrafyanın Temelleri", color:"#1d4e89", bg:"#e2ecf8", topics:[
     "Coğrafyanın bölümleri, paralel ve meridyenler (matematik konum)",
@@ -566,7 +595,7 @@ cografya: {
 },
 vatandaslik: {
   title: "⚖️ KPSS Lisans Vatandaşlık Çalışma Takvimi",
-  sub: "Her gün 1 konu + 1 Tekrar + Soru · Her üniteden sonra 1 tam gün Tekrar + Soru",
+  sub: "Her gün 1 konu + 1 Tekrar + Soru · “Ünite sonu” dediğin konudan sonra 1 tam gün Tekrar + Soru",
   units: [
     {name:"Hukukun Temel Kavramları", color:"#6852b8", bg:"#eee9ff", topics:[
       "Toplumsal düzen kuralları: hukuk, din, ahlak ve görgü kuralları; yaptırımlar",
@@ -647,7 +676,7 @@ const LS_NEW = "kpssPlan_v4";
 const LS_KEYS = ["kpssPlan_v4","kpssPlan_v3","kpssPlan_v2"];
 const LS_OLD = "kpssTarihPlan_v1";
 const REVIEW_TEXT = "Tekrar + Soru";
-const CUSTOM_UNIT = {name:"✏️ Kendi Konularım", color:"#4b5563", bg:"#eceff3"};
+const PALETTE_FALLBACK=[["#2563eb","#e8efff"],["#db2777","#fdeaf3"],["#059669","#e3f6ee"],["#d97706","#fdf1e1"],["#7c3aed","#f0eaff"]];
 const iso = d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const parse = s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const todayIso = iso(new Date());
@@ -665,57 +694,55 @@ function normalizePlan(plan){
   const order = Array.isArray(raw.order) ? raw.order.filter(x=>typeof x==="string") : [];
   const custom = Array.isArray(raw.custom) ? raw.custom
       .filter(c=>c && typeof c.id==="string" && typeof c.t==="string")
-      .map(c=>({id:c.id,t:c.t,ui:Number.isInteger(c.ui)?c.ui:null})) : [];
+      .map(c=>({id:c.id,t:c.t})) : [];
   const seq = Number.isInteger(raw.seq) ? raw.seq : custom.length;
-  // Hazır konular için ad / ünite değişiklikleri
+  // Hazır konuların ad değişiklikleri
   const edits={};
   if(raw.edits && typeof raw.edits==="object") Object.entries(raw.edits).forEach(([k,v])=>{
-    if(!v || typeof v!=="object") return;
-    const e={};
-    if(typeof v.t==="string" && v.t.trim()) e.t=v.t;
-    if(Number.isInteger(v.ui)) e.ui=v.ui;
-    if(Object.keys(e).length) edits[k]=e;
+    if(v && typeof v==="object" && typeof v.t==="string" && v.t.trim()) edits[k]={t:v.t};
   });
   // Silinen (çöp kutusundaki) konular
   const removed = Array.isArray(raw.removed) ? [...new Set(raw.removed.filter(x=>typeof x==="string"))] : [];
-  // Ünite adı değişiklikleri
-  const unitNames={};
-  if(raw.unitNames && typeof raw.unitNames==="object") Object.entries(raw.unitNames).forEach(([k,v])=>{
-    if(/^\d+$/.test(k) && typeof v==="string" && v.trim()) unitNames[k]=v;
-  });
-  const updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0;
-  // Kullanıcının oluşturduğu üniteler (indeksleri sabit kalsın diye silinmez, gizlenir)
-  const customUnits = Array.isArray(raw.customUnits) ? raw.customUnits
-      .filter(u=>u && typeof u.name==="string")
-      .map(u=>({name:u.name,color:/^#[0-9a-f]{6}$/i.test(u.color||"")?u.color:"#4b5563",bg:/^#[0-9a-f]{6}$/i.test(u.bg||"")?u.bg:"#eceff3",hidden:!!u.hidden})) : [];
   const purged = Array.isArray(raw.purged) ? [...new Set(raw.purged.filter(x=>typeof x==="string"))] : [];
   purged.forEach(id=>{ if(!removed.includes(id)) removed.push(id); });
-  return {start,sunday:!!raw.sunday,done,order,custom,seq,edits,removed,unitNames,updatedAt,customUnits,purged};
+  // Ünite sonları: bu konulardan sonra 1 gün Tekrar + Soru (null = varsayılan)
+  const breaks = Array.isArray(raw.breaks) ? [...new Set(raw.breaks.filter(x=>typeof x==="string"))] : null;
+  const updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0;
+  const contentVersion = Number.isInteger(raw.contentVersion) ? raw.contentVersion : 0;
+  return {start,sunday:!!raw.sunday,done,order,custom,seq,edits,removed,purged,breaks,updatedAt,contentVersion};
 }
-function baseUnits(subject){ return SUBJECTS[subject].units; }
-function defaultUnits(subject,plan){ return baseUnits(subject).concat([CUSTOM_UNIT],((plan&&plan.customUnits)||[]).map(u=>Object.assign({custom:true},u))); }
-function unitsFor(subject,plan){
-  const names=(plan&&plan.unitNames)||{};
-  return defaultUnits(subject,plan).map((u,i)=>names[i] ? Object.assign({},u,{name:names[i]}) : u);
+function segPalette(subject){ const p=SUBJECTS[subject].palette || (SUBJECTS[subject].units||[]).map(u=>[u.color,u.bg]); return p.length?p:PALETTE_FALLBACK; }
+function baseItems(subject){
+  const S=SUBJECTS[subject];
+  if(S.items) return S.items.map((t,i)=>({id:`h${S.contentVersion||1}:${i}`,t}));
+  const out=[]; (S.units||[]).forEach((u,ui)=>u.topics.forEach((t,ti)=>out.push({id:`b:${ui}:${ti}`,t}))); return out;
 }
-function customUnitIndex(subject){ return baseUnits(subject).length; }
-function validUi(subject,ui,fallback,plan){
-  const max=customUnitIndex(subject)+((plan&&plan.customUnits)||[]).length;
-  return (Number.isInteger(ui) && ui>=0 && ui<=max) ? ui : fallback;
+function defaultBreaks(subject){
+  const S=SUBJECTS[subject];
+  if(S.items){ const it=baseItems(subject); return (S.breakAfter||[]).map(n=>it[n-1]&&it[n-1].id).filter(Boolean); }
+  const out=[]; (S.units||[]).forEach((u,ui)=>{ if(u.topics.length) out.push(`b:${ui}:${u.topics.length-1}`); }); return out;
 }
-const UNIT_PALETTE=[["#2563eb","#e8efff"],["#db2777","#fdeaf3"],["#059669","#e3f6ee"],["#d97706","#fdf1e1"],["#7c3aed","#f0eaff"],["#0891b2","#e2f5f9"],["#dc2626","#fde9e9"],["#65a30d","#eef7e0"],["#9333ea","#f4e9fd"],["#0f766e","#e1f3f1"]];
+const rangeTxt=(r,short)=>r.from===r.to ? (short?`${r.from}. konu`:`${r.from}. konunun`) : (short?`${r.from}.–${r.to}. konular`:`${r.from}.–${r.to}. konuların`);
+function breakSet(subject,plan){ return new Set(plan && Array.isArray(plan.breaks) ? plan.breaks : defaultBreaks(subject)); }
 function allTopics(subject,plan){
-  const out=[], edits=(plan&&plan.edits)||{}, cu=customUnitIndex(subject);
-  baseUnits(subject).forEach((u,ui)=>u.topics.forEach((t,ti)=>{
-    const id=`b:${ui}:${ti}`, e=edits[id]||{};
-    out.push({id,t:e.t||t,ui:validUi(subject,e.ui,ui,plan),customId:null,orig:t,origUi:ui});
-  }));
-  ((plan&&plan.custom)||[]).forEach(c=>out.push({id:c.id,t:c.t,ui:validUi(subject,c.ui,cu,plan),customId:c.id}));
+  const edits=(plan&&plan.edits)||{};
+  const out=baseItems(subject).map(b=>({id:b.id,t:(edits[b.id]&&edits[b.id].t)||b.t,customId:null,orig:b.t}));
+  ((plan&&plan.custom)||[]).forEach(c=>out.push({id:c.id,t:c.t,customId:c.id}));
   return out;
 }
 function naturalTopics(subject,plan){
   const rm=new Set((plan&&plan.removed)||[]);
   return allTopics(subject,plan).filter(x=>!rm.has(x.id));
+}
+// İçerik sürümü değiştiyse (ör. yeni Tarih listesi) eski konu verisini temizle; başlangıç tarihi ve Pazar ayarı korunur
+function migratePlan(plan,subject){
+  const cv=SUBJECTS[subject].contentVersion||1;
+  if(plan.contentVersion===cv) return false;
+  if(SUBJECTS[subject].items && plan.contentVersion<cv){
+    Object.assign(plan,{order:[],custom:[],removed:[],purged:[],edits:{},breaks:null,done:{}});
+  }
+  plan.contentVersion=cv;
+  return true;
 }
 function orderedTopics(subject,plan){
   const all=naturalTopics(subject,plan);
@@ -753,7 +780,7 @@ function loadState(){
       if(old){ result.plans.tarih=normalizePlan(old); result.view=old.view==="list"?"list":"cal"; }
     }catch(e){}
   }
-  Object.keys(SUBJECTS).forEach(sub=>migrateDone(result.plans[sub],sub));
+  Object.keys(SUBJECTS).forEach(sub=>{ migrateDone(result.plans[sub],sub); migratePlan(result.plans[sub],sub); });
   return result;
 }
 let state=loadState();
@@ -774,7 +801,6 @@ const save=()=>{
   if(typeof updateManageState==="function") updateManageState();
 };
 const curPlan=()=>state.plans[state.subject];
-const curUnits=()=>unitsFor(state.subject,curPlan());
 const curTopics=()=>orderedTopics(state.subject,curPlan());
 const isDone=(plan,type,id)=>!!plan.done[`${type}:${id}`];
 const countTopics=sub=>orderedTopics(sub,state.plans[sub]).length;
@@ -782,25 +808,22 @@ const countTopics=sub=>orderedTopics(sub,state.plans[sub]).length;
 /* ---------- takvim ---------- */
 const tasksOf=item=>item.kind==="urev"?1:2;
 function dayCount(sub){
-  const items=orderedTopics(sub,state.plans[sub]);
-  const units=new Set(items.map(x=>x.ui));
-  return items.length+units.size;
+  const items=orderedTopics(sub,state.plans[sub]), br=breakSet(sub,state.plans[sub]);
+  return items.length+items.filter(x=>br.has(x.id)).length;
 }
 function schedule(){
-  const plan=curPlan(), topics=curTopics(), UNITS=unitsFor(state.subject,plan);
-  const lastPos=new Map();
-  topics.forEach((t,i)=>lastPos.set(t.ui,i));
-  const res=[]; let d=parse(plan.start), day=0;
+  const plan=curPlan(), topics=curTopics(), br=breakSet(state.subject,plan), pal=segPalette(state.subject);
+  const res=[]; let d=parse(plan.start), day=0, seg=0, segStart=1;
   const skipRest=()=>{ if(plan.sunday){ let g=0; while(d.getDay()===0 && g++<7) d=addDays(d,1); } };
   topics.forEach((tp,i)=>{
+    const [color,bg]=pal[seg%pal.length];
     skipRest(); day++;
-    res.push({kind:"topic",id:tp.id,doneId:tp.id,t:tp.t,ui:tp.ui,customId:tp.customId,day,date:iso(d)});
+    res.push({kind:"topic",id:tp.id,doneId:tp.id,t:tp.t,customId:tp.customId,no:i+1,seg,color,bg,isBreak:br.has(tp.id),day,date:iso(d)});
     d=addDays(d,1);
-    if(lastPos.get(tp.ui)===i){
+    if(br.has(tp.id)){
       skipRest(); day++;
-      const unit=UNITS[tp.ui]||CUSTOM_UNIT;
-      res.push({kind:"urev",id:`urev:${tp.ui}`,doneId:String(tp.ui),t:`${unit.name} ünite tekrarı`,ui:tp.ui,customId:null,day,date:iso(d)});
-      d=addDays(d,1);
+      res.push({kind:"urev",id:`urev:${tp.id}`,doneId:tp.id,afterId:tp.id,from:segStart,to:i+1,t:`${rangeTxt({from:segStart,to:i+1})} tekrarı`,seg,color,bg,day,date:iso(d)});
+      d=addDays(d,1); seg++; segStart=i+2;
     }
   });
   return res;
@@ -884,7 +907,7 @@ function dropTopic(e,cell){
 let editing=null;
 function schedById(id){ return schedule().find(p=>p.id===id); }
 function showModal(mode,id){
-  const units=curUnits(), list=curTopics();
+  const list=curTopics();
   const item=id ? list.find(x=>x.id===id) : null;
   editing={mode,id:id||null};
   const modal=$("#editModal");
@@ -892,11 +915,9 @@ function showModal(mode,id){
   modal.classList.add("open");
   $("#editTitle").textContent = mode==="new" ? "Yeni konu ekle" : (mode==="move" ? "Konuyu başka güne taşı" : "Konuyu düzenle");
   $("#fTopicWrap").style.display = mode==="move" ? "none" : "";
-  $("#fUnitWrap").style.display = mode==="move" ? "none" : "";
+  $("#fBreakWrap").style.display = mode==="move" ? "none" : "";
   $("#deleteTopic").style.display = (mode==="edit" && item) ? "" : "none";
-  const sel=$("#fUnit");
-  const selUi=item ? item.ui : defaultNewUi();
-  sel.innerHTML=unitOptions(selUi); sel.value=String(selUi); sel.dataset.prev=String(selUi);
+  $("#fBreak").checked = item ? breakSet(state.subject,curPlan()).has(item.id) : false;
   $("#fTopic").value = item ? item.t : "";
   $("#fTopic").classList.remove("err");
   const cur=schedById(id);
@@ -912,19 +933,20 @@ function submitEditor(){
   if(mode==="move"){ const id=editing.id; closeModal(); if(id&&dateVal) moveTopic(id,dateVal); return; }
   const text=$("#fTopic").value.trim().replace(/\s+/g," ");
   if(!text){ $("#fTopic").classList.add("err"); $("#fTopic").focus(); return; }
-  if($("#fUnit").value==="new") return;
-  const ui=Number($("#fUnit").value);
+  const brk=$("#fBreak").checked;
   if(mode==="new"){
     plan.seq=(plan.seq||0)+1;
     const id=`c${plan.seq}`;
-    plan.custom.push({id,t:text,ui});
+    plan.custom.push({id,t:text});
     plan.order=curTopics().map(x=>x.id);
+    if(brk) setBreak(id,true);
     closeModal(); save();
     if(dateVal) moveTopic(id,dateVal); else render();
     return;
   }
   const id=editing.id;
-  setTopic(id,{t:text,ui});
+  setTopic(id,{t:text});
+  setBreak(id,brk);
   const before=schedById(id);
   closeModal(); save();
   if(dateVal && (!before || before.date!==dateVal)) moveTopic(id,dateVal); else render();
@@ -939,21 +961,26 @@ function deleteTopic(){
 /* ---------- konu / ünite işlemleri ---------- */
 function topicById(id){ return allTopics(state.subject,curPlan()).find(x=>x.id===id); }
 // Konunun adını ve/veya ünitesini değiştir (hazır ya da eklenen konu)
-function setTopic(id,{t,ui}={}){
-  const plan=curPlan(), cu=customUnitIndex(state.subject);
+function setTopic(id,{t}={}){
+  const plan=curPlan();
+  if(typeof t!=="string" || !t.trim()) return false;
+  const v=t.trim();
   const c=(plan.custom||[]).find(x=>x.id===id);
-  if(c){
-    if(typeof t==="string" && t.trim()) c.t=t.trim();
-    if(ui!==undefined) c.ui=validUi(state.subject,ui,cu,plan);
-    return true;
-  }
+  if(c){ c.t=v; return true; }
   const base=topicById(id);
   if(!base || base.customId) return false;
-  const e=Object.assign({},plan.edits[id]||{});
-  if(typeof t==="string" && t.trim()){ const v=t.trim(); if(v===base.orig) delete e.t; else e.t=v; }
-  if(ui!==undefined){ const v=validUi(state.subject,ui,base.origUi,plan); if(v===base.origUi) delete e.ui; else e.ui=v; }
-  if(Object.keys(e).length) plan.edits[id]=e; else delete plan.edits[id];
+  if(v===base.orig) delete plan.edits[id]; else plan.edits[id]={t:v};
   return true;
+}
+// Ünite sonu: bu konudan sonra 1 gün Tekrar + Soru
+function setBreak(id,on){
+  const plan=curPlan(), set=breakSet(state.subject,plan);
+  if(on) set.add(id); else set.delete(id);
+  plan.breaks=[...set];
+}
+function toggleBreak(id){
+  setBreak(id,!breakSet(state.subject,curPlan()).has(id));
+  save(); render(); renderManage();
 }
 function renameTopic(id,value){
   const text=String(value||"").trim().replace(/\s+/g," ");
@@ -961,8 +988,7 @@ function renameTopic(id,value){
   setTopic(id,{t:text}); save(); render(); renderManage();
 }
 function resetTopicName(id){
-  const plan=curPlan();
-  if(plan.edits[id]){ delete plan.edits[id].t; if(!Object.keys(plan.edits[id]).length) delete plan.edits[id]; }
+  delete curPlan().edits[id];
   save(); render(); renderManage();
 }
 // Sil: konu çöp kutusuna gider, takvim ve gün/konu numaraları yeniden sıralanır
@@ -1000,55 +1026,10 @@ function purgeTopic(id){
   if(!confirm(`“${t.t}” kalıcı olarak silinsin mi? Bu işlem geri alınamaz.`)) return;
   plan.custom=plan.custom.filter(c=>c.id!==id);
   plan.removed=plan.removed.filter(x=>x!==id);
+  if(Array.isArray(plan.breaks)) plan.breaks=plan.breaks.filter(x=>x!==id);
   plan.order=(plan.order||[]).filter(x=>x!==id);
   Object.keys(plan.done).forEach(k=>{ if(k.endsWith(":"+id)) delete plan.done[k]; });
   save(); render(); renderManage();
-}
-function renameUnit(ui,value){
-  const plan=curPlan(), def=defaultUnits(state.subject,plan)[ui];
-  if(!def) return;
-  const text=String(value||"").trim().replace(/\s+/g," ");
-  if(def.custom){
-    if(text) plan.customUnits[ui-customUnitIndex(state.subject)-1].name=text;
-    delete plan.unitNames[ui];
-  }else if(!text || text===def.name) delete plan.unitNames[ui]; else plan.unitNames[ui]=text;
-  save(); render(); renderManage();
-}
-// Yeni ünite oluştur → indeksini döndür. Ünitenin son konusundan sonra 1 gün Tekrar + Soru otomatik eklenir.
-function createUnit(name){
-  const text=String(name||"").trim().replace(/\s+/g," ");
-  if(!text) return null;
-  const plan=curPlan(), cu=customUnitIndex(state.subject);
-  const existing=curUnits().findIndex((u,i)=>!u.hidden && u.name.toLocaleLowerCase("tr")===text.toLocaleLowerCase("tr"));
-  if(existing>=0) return existing;
-  const [color,bg]=UNIT_PALETTE[plan.customUnits.length%UNIT_PALETTE.length];
-  plan.customUnits.push({name:text,color,bg,hidden:false});
-  save();
-  return cu+plan.customUnits.length;
-}
-function promptNewUnit(){ const n=prompt("Yeni ünite adı (konu başlığı):"); return n===null ? null : createUnit(n); }
-function deleteUnit(ui){
-  const plan=curPlan(), cu=customUnitIndex(state.subject), k=ui-cu-1;
-  if(!plan.customUnits[k]) return;
-  if(curTopics().some(t=>t.ui===ui)){ alert("Önce bu ünitedeki konuları sil veya başka üniteye taşı."); return; }
-  plan.customUnits[k].hidden=true;
-  // çöp kutusundaki konuları "Kendi Konularım"a al
-  plan.custom.forEach(c=>{ if(c.ui===ui) c.ui=cu; });
-  save(); render(); renderManage();
-}
-function unitOptions(selected){
-  const units=curUnits();
-  return units.map((u,i)=>u.hidden?"":`<option value="${i}"${i===selected?" selected":""}>${escapeHTML(u.name)}</option>`).join("")+`<option value="new">＋ Yeni ünite oluştur…</option>`;
-}
-// Yeni konu için varsayılan ünite: takvimdeki son konunun ünitesi
-function defaultNewUi(){ const t=curTopics(); return t.length ? t[t.length-1].ui : customUnitIndex(state.subject); }
-function handleUnitSelect(sel,onPick){
-  if(sel.value!=="new"){ sel.dataset.prev=sel.value; if(onPick) onPick(Number(sel.value)); return; }
-  const ui=promptNewUnit();
-  const keep=ui==null ? Number(sel.dataset.prev||defaultNewUi()) : ui;
-  if(onPick) onPick(keep);
-  sel.innerHTML=unitOptions(keep); sel.value=String(keep); sel.dataset.prev=String(keep);
-  if(ui!=null){ render(); renderManageKeep(); }
 }
 function restorePurged(){
   const plan=curPlan();
@@ -1080,10 +1061,8 @@ function emptyTrash(){
   save(); render(); renderManage();
 }
 function resetAllNames(){
-  if(!confirm("Tüm konu ve ünite adları varsayılana dönsün mü? (Ünite değişiklikleri, sıra ve ilerleme korunur)")) return;
-  const plan=curPlan();
-  Object.keys(plan.edits).forEach(id=>{ delete plan.edits[id].t; if(!Object.keys(plan.edits[id]).length) delete plan.edits[id]; });
-  plan.unitNames={};
+  if(!confirm("Tüm konu adları varsayılana dönsün mü? (Sıra, ünite sonları ve ilerleme korunur)")) return;
+  curPlan().edits={};
   save(); render(); renderManage();
 }
 
@@ -1131,7 +1110,7 @@ async function writeRemote(){
 function applyPlans(plans){
   Object.keys(SUBJECTS).forEach(sub=>{
     if(!plans[sub]) return;
-    const pl=normalizePlan(plans[sub]); migrateDone(pl,sub);
+    const pl=normalizePlan(plans[sub]); migrateDone(pl,sub); migratePlan(pl,sub);
     state.plans[sub]=pl; lastSigs[sub]=planSig(sub);
   });
   try{localStorage.setItem(LS_NEW,JSON.stringify(state));}catch(e){}
@@ -1248,17 +1227,20 @@ function ctxItem(icon,label,action,{disabled=false,danger=false,kb=""}={}){
   return `<button type="button" role="menuitem" class="ctx-item${danger?" danger":""}" ${disabled?"disabled":""} data-act="${action}"><span class="ic">${icon}</span><span>${escapeHTML(label)}</span>${kb?`<span class="kb">${kb}</span>`:""}</button>`;
 }
 function openCtxMenu(el,x,y){
-  const plan=curPlan(), units=curUnits(), menu=$("#ctxMenu");
+  const plan=curPlan(), menu=$("#ctxMenu");
   let html="";
   if(el.dataset.tid){
     const id=el.dataset.tid, topics=curTopics(), idx=topics.findIndex(t=>t.id===id);
     const t=topics[idx]; if(!t) return false;
-    const sp=schedById(id), u=units[t.ui]||CUSTOM_UNIT;
+    const sp=schedById(id);
     const tDone=isDone(plan,"topic",id), rDone=isDone(plan,"review",id);
     const renamed=!t.customId && t.t!==t.orig;
+    const isBrk=breakSet(state.subject,plan).has(id);
     ctxTarget={type:"topic",id};
-    html=`<div class="ctx-head"><b>${escapeHTML(t.t)}</b><small>${idx+1}. konu${sp?` · ${sp.day}. gün · ${escapeHTML(fmt(parse(sp.date),{day:"numeric",month:"long"}))}`:""} · ${escapeHTML(u.name)}</small></div>`+
-      ctxItem("✏️","Düzenle (ad, ünite, tarih)","edit")+
+    html=`<div class="ctx-head"><b>${escapeHTML(t.t)}</b><small>${idx+1}. konu${sp?` · ${sp.day}. gün · ${escapeHTML(fmt(parse(sp.date),{day:"numeric",month:"long"}))}`:""}${isBrk?" · 🔁 ünite sonu":""}</small></div>`+
+      ctxItem("🔁",isBrk?"Ünite sonunu kaldır":"Ünite sonu (ardına Tekrar + Soru günü ekle)","break")+
+      `<div class="ctx-sep"></div>`+
+      ctxItem("✏️","Düzenle (ad, tarih)","edit")+
       ctxItem("🏷️","Adını değiştir…","rename")+
       (renamed?ctxItem("↺","Orijinal ada dön","resetName"):"")+
       `<div class="ctx-sep"></div>`+
@@ -1268,18 +1250,16 @@ function openCtxMenu(el,x,y){
       ctxItem("↑","Bir gün öne al","up",{disabled:idx<=0})+
       ctxItem("↓","Bir gün geri al","down",{disabled:idx>=topics.length-1})+
       ctxItem("📅","Başka güne taşı…","move")+
-      ctxItem("📂","Ünite adını değiştir…","unit")+
       `<div class="ctx-sep"></div>`+
       ctxItem("🗑","Konuyu sil","delete",{danger:true,kb:"Del"});
   }else if(el.dataset.uid!==undefined){
-    const ui=Number(el.dataset.uid), u=units[ui]; if(!u) return false;
-    const sp=schedule().find(p=>p.kind==="urev" && p.ui===ui);
-    const done=isDone(plan,"urev",String(ui));
-    ctxTarget={type:"urev",ui};
-    html=`<div class="ctx-head"><b>🔁 ${escapeHTML(u.name)}</b><small>Ünite tekrarı${sp?` · ${sp.day}. gün · ${escapeHTML(fmt(parse(sp.date),{day:"numeric",month:"long"}))}`:""}</small></div>`+
+    const after=el.dataset.uid, sp=schedule().find(p=>p.kind==="urev" && p.afterId===after);
+    if(!sp) return false;
+    const done=isDone(plan,"urev",after);
+    ctxTarget={type:"urev",id:after};
+    html=`<div class="ctx-head"><b>🔁 Ünite sonu · ${REVIEW_TEXT}</b><small>${rangeTxt(sp,true)} · ${sp.day}. gün · ${escapeHTML(fmt(parse(sp.date),{day:"numeric",month:"long"}))}</small></div>`+
       ctxItem(done?"☐":"✅",done?"İşareti kaldır":"Tamamlandı işaretle","toggleUrev")+
-      ctxItem("📂","Ünite adını değiştir…","unit")+
-      (plan.unitNames[ui]?ctxItem("↺","Ünite adını varsayılana döndür","resetUnit"):"")+
+      ctxItem("✖","Ünite sonunu kaldır (tekrar gününü sil)","unbreak",{danger:true})+
       ctxItem("📝","Konuları yönet","manage");
   }else return false;
   closeCtxMenu(true);
@@ -1297,10 +1277,6 @@ function closeCtxMenu(keepTarget){
   document.querySelectorAll(".ctx-on").forEach(e=>e.classList.remove("ctx-on"));
   if(!menu.hidden){ menu.hidden=true; menu.innerHTML=""; }
   if(!keepTarget) ctxTarget=null;
-}
-function focusUnitInput(ui){
-  openManage();
-  setTimeout(()=>{ const inp=$(`#manageBody input[data-unit="${ui}"]`); if(inp){ if(inp.scrollIntoView) inp.scrollIntoView({block:"center"}); inp.focus(); inp.select(); } },30);
 }
 function runCtxAction(act){
   const tg=ctxTarget; closeCtxMenu();
@@ -1320,14 +1296,13 @@ function runCtxAction(act){
       case "up": moveBy(id,-1); break;
       case "down": moveBy(id,1); break;
       case "move": openMove(id); break;
-      case "unit": focusUnitInput(t.ui); break;
+      case "break": toggleBreak(id); break;
       case "delete": removeTopic(id); break;
     }
   }else if(tg.type==="urev"){
     switch(act){
-      case "toggleUrev": toggle(String(tg.ui),"urev"); break;
-      case "unit": focusUnitInput(tg.ui); break;
-      case "resetUnit": renameUnit(tg.ui,""); break;
+      case "toggleUrev": toggle(tg.id,"urev"); break;
+      case "unbreak": setBreak(tg.id,false); save(); render(); renderManage(); break;
       case "manage": openManage(); break;
     }
   }
@@ -1380,7 +1355,7 @@ window.addEventListener("resize",()=>closeCtxMenu());
 window.addEventListener("blur",()=>closeCtxMenu());
 
 /* ---------- konu yönetimi bölümü ---------- */
-let manageSel=new Set(), trashHidden=true, quickUi=null;
+let manageSel=new Set(), trashHidden=true;
 function openManage(){
   const m=$("#manageModal");
   if(!m.classList.contains("open")){
@@ -1436,23 +1411,16 @@ window.addEventListener("beforeunload",e=>{ if(manageDirty()){ e.preventDefault(
 function renderManageKeep(){ const q=$("#quickTopic"), v=q?q.value:""; renderManage(); const q2=$("#quickTopic"); if(q2){ q2.value=v; } }
 function toggleSel(id,on){ if(on) manageSel.add(id); else manageSel.delete(id); renderManage(); }
 function selectAllTopics(on){ manageSel=new Set(on?curTopics().map(t=>t.id):[]); renderManage(); }
-function selectUnitTopics(ui){
-  const ids=curTopics().filter(t=>t.ui===ui).map(t=>t.id);
-  const allIn=ids.length && ids.every(id=>manageSel.has(id));
-  ids.forEach(id=>allIn?manageSel.delete(id):manageSel.add(id));
-  renderManage();
-}
 function quickAdd(){
-  const inp=$("#quickTopic"), sel=$("#quickUnit");
+  const inp=$("#quickTopic"), brk=$("#quickBreak");
   const text=inp.value.trim().replace(/\s+/g," ");
   if(!text){ inp.classList.add("err"); inp.focus(); return; }
-  if(sel.value==="new") return;
-  const plan=curPlan(), ui=Number(sel.value);
+  const plan=curPlan();
   plan.seq=(plan.seq||0)+1;
   const id=`c${plan.seq}`;
-  plan.custom.push({id,t:text,ui});
+  plan.custom.push({id,t:text});
   plan.order=curTopics().map(x=>x.id).filter(x=>x!==id).concat([id]);
-  quickUi=ui;
+  if(brk && brk.checked) setBreak(id,true);
   save(); render(); renderManage();
   const body=$("#manageBody"); const row=body.querySelector(`[data-row="${id}"]`); if(row && row.scrollIntoView) row.scrollIntoView({block:"nearest"});
   const q=$("#quickTopic"); if(q) q.focus();
@@ -1461,37 +1429,19 @@ function renderManage(){
   const modal=$("#manageModal");
   if(!modal.classList.contains("open")) return;
   const body=$("#manageBody"), scroll=body.scrollTop;
-  const plan=curPlan(), units=curUnits(), defs=defaultUnits(state.subject,plan);
-  const topics=curTopics(), sched=schedule();
-  const dateOf={}, dayOf={}; sched.forEach(p=>{ if(p.kind==="topic"){ dateOf[p.id]=p.date; dayOf[p.id]=p.day; } });
+  const plan=curPlan(), topics=curTopics(), sched=schedule(), br=breakSet(state.subject,plan);
+  const dateOf={}, dayOf={}, segOf={}, urevOf={};
+  sched.forEach(p=>{ if(p.kind==="topic"){ dateOf[p.id]=p.date; dayOf[p.id]=p.day; segOf[p.id]=p; } else urevOf[p.afterId]=p; });
   const names={tarih:"Tarih",cografya:"Coğrafya",vatandaslik:"Vatandaşlık"};
   $("#manageTitle").textContent=`📝 ${names[state.subject]} · Konuları yönet`;
-  const usage=units.map((_,ui)=>topics.filter(t=>t.ui===ui).length);
   [...manageSel].forEach(id=>{ if(!topics.some(t=>t.id===id)) manageSel.delete(id); });
-  const unitRows=units.map((u,ui)=>{
-    if(u.hidden) return "";
-    const changed=!!plan.unitNames[ui] && !u.custom;
-    const unitIds=topics.filter(t=>t.ui===ui).map(t=>t.id);
-    const unitAll=unitIds.length && unitIds.every(id=>manageSel.has(id));
-    return `<div class="m-row m-unit">
-      <i class="m-dot" style="background:${u.color}"></i>
-      <input type="text" maxlength="120" value="${escapeHTML(u.name)}" aria-label="Ünite adı" data-unit="${ui}" onchange="renameUnit(${ui},this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-      <small class="m-meta">${usage[ui]} konu${usage[ui]?" + 1 tekrar":""}</small>
-      <span class="m-act">
-        ${unitIds.length?`<button type="button" class="mini" title="Bu ünitenin konularını ${unitAll?"seçimden çıkar":"seç"}" onclick="selectUnitTopics(${ui})">${unitAll?"☑":"☐"} Seç</button>`:""}
-        ${changed?`<button type="button" class="mini" title="Varsayılan ada dön: ${escapeHTML(defs[ui].name)}" onclick="renameUnit(${ui},'')">↺</button>`:""}
-        ${u.custom?`<button type="button" class="mini m-del" title="Üniteyi sil" onclick="deleteUnit(${ui})">🗑</button>`:""}
-      </span>
-    </div>`;
-  }).join("");
   const nSel=manageSel.size, allSel=topics.length>0 && nSel===topics.length;
-  if(quickUi==null || !units[quickUi] || units[quickUi].hidden) quickUi=defaultNewUi();
   const quick=`<div class="m-quick">
       <input type="text" id="quickTopic" maxlength="200" placeholder="Yeni konu adı yaz, Enter’a bas…" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAdd();}" oninput="this.classList.remove('err')">
-      <select id="quickUnit" aria-label="Ünite" data-prev="${quickUi}" onchange="handleUnitSelect(this,v=>quickUi=v)">${unitOptions(quickUi)}</select>
+      <label class="m-chk" title="Bu konudan sonra 1 gün Tekrar + Soru"><input type="checkbox" id="quickBreak"> 🔁 Ünite sonu</label>
       <button type="button" class="btn add-btn" onclick="quickAdd()">＋ Ekle</button>
     </div>
-    <p class="hint">Konular takvimin sonuna eklenir. Her ünitenin son konusundan sonra <b>1 gün Tekrar + Soru</b> otomatik gelir.</p>`;
+    <p class="hint">Konular takvimin sonuna eklenir. Bir konuyu <b>🔁 Ünite sonu</b> yaparsan ardından <b>1 gün Tekrar + Soru</b> gelir.</p>`;
   const bulk=topics.length?`<div class="m-bulk">
       <label class="m-chk"><input type="checkbox" ${allSel?"checked":""} onchange="selectAllTopics(this.checked)"> Tümünü seç</label>
       <span class="m-meta">${nSel?`${nSel} konu seçili`:"Silmek için konuları işaretle"}</span>
@@ -1501,43 +1451,39 @@ function renderManage(){
       </span>
     </div>`:"";
   const topicRows=topics.length ? topics.map((t,i)=>{
-    const u=units[t.ui]||CUSTOM_UNIT;
+    const sp=segOf[t.id]||{}, isBrk=br.has(t.id), u=urevOf[t.id];
     const renamed=!t.customId && t.t!==t.orig;
     const d=dateOf[t.id] ? fmt(parse(dateOf[t.id]),{day:"numeric",month:"short"}) : "";
     const sel=manageSel.has(t.id);
-    return `<div class="m-row m-topic${sel?" sel":""}" data-row="${t.id}">
+    return `<div class="m-row m-topic${sel?" sel":""}" data-row="${t.id}" style="--seg:${sp.color||"#ccc"}">
       <label class="m-num" title="Seç"><input type="checkbox" ${sel?"checked":""} aria-label="${i+1}. konuyu seç" onchange="toggleSel('${t.id}',this.checked)"><span>${i+1}.</span></label>
       <div class="m-main">
         <input type="text" maxlength="200" value="${escapeHTML(t.t)}" aria-label="${i+1}. konunun adı" onchange="renameTopic('${t.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=this.defaultValue;this.blur();event.stopPropagation();}">
-        <small class="m-meta"><i class="m-dot" style="background:${u.color}"></i>${escapeHTML(u.name)}${d?` · ${escapeHTML(d)} · ${dayOf[t.id]}. gün`:""}${t.customId?" · eklenen":""}${renamed?" · adı değişti":""}</small>
+        <small class="m-meta">${d?`${escapeHTML(d)} · ${dayOf[t.id]}. gün`:""}${t.customId?" · eklenen":""}${renamed?" · adı değişti":""}</small>
       </div>
       <span class="m-act">
         ${renamed?`<button type="button" class="mini" title="Orijinal ada dön: ${escapeHTML(t.orig)}" onclick="resetTopicName('${t.id}')">↺</button>`:""}
-        <button type="button" class="mini" title="Ünite / tarih düzenle" onclick="openEditor('${t.id}')">✏️</button>
+        <button type="button" class="mini m-brk${isBrk?" on":""}" title="${isBrk?"Ünite sonunu kaldır":"Ünite sonu yap (ardına Tekrar + Soru günü)"}" aria-pressed="${isBrk}" onclick="toggleBreak('${t.id}')">🔁</button>
+        <button type="button" class="mini" title="Ad / tarih düzenle" onclick="openEditor('${t.id}')">✏️</button>
         <button type="button" class="mini m-del" title="Sil" onclick="removeTopic('${t.id}')">🗑</button>
       </span>
-    </div>`;
-  }).join("") : `<p class="hint">Hiç konu yok. Yukarıdan sıfırdan konu ekleyebilirsin; önce “＋ Yeni ünite oluştur…” ile konu başlığını aç.</p>`;
+    </div>`+(u?`<div class="m-break" style="--seg:${u.color}">🔁 Ünite sonu · ${REVIEW_TEXT} <small>${rangeTxt(u,true)} · ${u.day}. gün</small><button type="button" class="mini" title="Ünite sonunu kaldır" onclick="toggleBreak('${t.id}')">✖</button></div>`:"");
+  }).join("") : `<p class="hint">Hiç konu yok. Yukarıdan sıfırdan konu ekleyebilirsin.</p>`;
   const purged=new Set(plan.purged||[]);
   const trash=plan.removed.filter(id=>!purged.has(id)).map(id=>topicById(id)).filter(Boolean);
-  const trashRows=trash.map(t=>{
-    const u=units[t.ui]||CUSTOM_UNIT;
-    return `<div class="m-row m-trash">
+  const trashRows=trash.map(t=>`<div class="m-row m-trash">
       <span class="m-num">–</span>
-      <div class="m-main"><span class="m-tt">${escapeHTML(t.t)}</span><small class="m-meta"><i class="m-dot" style="background:${u.color}"></i>${escapeHTML(u.name)}${t.customId?" · eklenen":""}</small></div>
+      <div class="m-main"><span class="m-tt">${escapeHTML(t.t)}</span><small class="m-meta">${t.customId?"eklenen":"hazır liste"}</small></div>
       <span class="m-act">
         <button type="button" class="mini" title="Geri yükle" onclick="restoreTopic('${t.id}')">↩ Geri yükle</button>
         ${t.customId?`<button type="button" class="mini m-del" title="Kalıcı sil" onclick="purgeTopic('${t.id}')">✖</button>`:""}
       </span>
-    </div>`;
-  }).join("");
+    </div>`).join("");
+  const nBreaks=topics.filter(t=>br.has(t.id)).length;
   body.innerHTML=`
-    <h4>Üniteler <small>(adı değiştirmek için yaz, Enter’a bas)</small></h4>
-    <div class="m-list">${unitRows}</div>
-    <div class="m-list"><div class="m-row m-unit m-newunit"><i class="m-dot" style="background:#cbd5e1"></i><span class="m-meta">Yeni konu başlığı (ünite) ekle</span><span></span><span class="m-act"><button type="button" class="mini" onclick="const u=promptNewUnit();if(u!=null){quickUi=u;render();renderManageKeep();}">＋ Yeni ünite</button></span></div></div>
     <h4>Konu ekle</h4>
     ${quick}
-    <h4>Konular <small>(${topics.length} konu · takvim sırasıyla numaralı)</small></h4>
+    <h4>Konular <small>(${topics.length} konu · ${nBreaks} ünite sonu · takvim sırasıyla numaralı)</small></h4>
     ${bulk}
     <div class="m-list">${topicRows}</div>
     ${trash.length?`<h4>🗑 Silinen konular <small>(${trash.length})</small>
@@ -1545,7 +1491,7 @@ function renderManage(){
       <button type="button" class="mini" onclick="restoreAll()">Tümünü geri yükle</button>
       <button type="button" class="mini m-del" onclick="emptyTrash()">Kalıcı temizle</button></h4>
       ${trashHidden?"":`<div class="m-list">${trashRows}</div>`}`:""}
-    ${(plan.purged||[]).length?`<p class="hint">Hazır müfredattan ${plan.purged.length} konu kalıcı temizlendi. <button type="button" class="mini" onclick="restorePurged()">↩ Silinenlere geri getir</button></p>`:""}`;
+    ${(plan.purged||[]).length?`<p class="hint">Hazır listeden ${plan.purged.length} konu kalıcı temizlendi. <button type="button" class="mini" onclick="restorePurged()">↩ Silinenlere geri getir</button></p>`:""}`;
   body.scrollTop=scroll;
 }
 
@@ -1553,24 +1499,20 @@ function renderManage(){
 function todayTask(item,type,label,description=""){
   const done=isDone(curPlan(),type,item.doneId);
   const accessible=description ? `${label}: ${description}` : label;
-  const ctx=item.kind==="urev" ? `data-uid="${item.ui}"` : `data-tid="${item.id}"`;
+  const ctx=item.kind==="urev" ? `data-uid="${item.afterId}"` : `data-tid="${item.id}"`;
   return `<button type="button" ${ctx} class="today-task${done?" done":""}" aria-pressed="${done}" aria-label="${escapeHTML(accessible)}" onclick="toggle('${item.doneId}','${type}')">
     <span class="task-check" aria-hidden="true">${done?"✓":""}</span>
     <span class="task-info"><b>${escapeHTML(label)}</b>${description?`<span class="task-copy">${escapeHTML(description)}</span>`:""}</span>
   </button>`;
 }
 function tasksHTML(item){
-  if(item.kind==="urev"){
-    const unit=curUnits()[item.ui]||CUSTOM_UNIT;
-    return todayTask(item,"urev","🔁 "+REVIEW_TEXT,`${unit.name} ünite tekrarı + soru çözümü`);
-  }
-  const unit=curUnits()[item.ui]||CUSTOM_UNIT;
-  return todayTask(item,"topic","Konu: "+unit.name,item.t)+todayTask(item,"review",REVIEW_TEXT);
+  if(item.kind==="urev") return todayTask(item,"urev","🔁 Ünite sonu · "+REVIEW_TEXT,`${rangeTxt(item)} tekrarı + soru çözümü`);
+  return todayTask(item,"topic",item.t)+todayTask(item,"review",REVIEW_TEXT);
 }
 
 /* ---------- render ---------- */
 function render(){
-  const subj=state.subject, plan=curPlan(), UNITS=curUnits();
+  const subj=state.subject, plan=curPlan();
   document.body.dataset.subject=subj;
   $("#hero").dataset.subject=subj;
   $("#heroTitle").textContent=SUBJECTS[subj].title;
@@ -1603,54 +1545,57 @@ function render(){
   const tp=map[todayIso];
   const next=sched.find(p=>p.date>=todayIso && !itemComplete(plan,p)) || sched.find(p=>!itemComplete(plan,p));
   if(tp){
-    const head = tp.kind==="urev" ? `Bugünün görevi · ${tp.day}. gün · ${escapeHTML(UNITS[tp.ui].name)}` : `Bugünün görevleri · ${tp.day}. gün · ${escapeHTML(UNITS[tp.ui].name)}`;
+    const head = tp.kind==="urev" ? `Bugünün görevi · ${tp.day}. gün · Ünite sonu tekrarı` : `Bugünün görevleri · ${tp.day}. gün · ${tp.no}. konu`;
     $("#todayCard").innerHTML=`<small>${head}</small><div class="today-tasks">${tasksHTML(tp)}</div>`;
   }else if(next){
     const when=next.date<todayIso?"Kaldığın yer":"Sıradaki çalışma";
-    const head = next.kind==="urev" ? `${when} · ${fmt(parse(next.date),{day:"numeric",month:"long"})} · ${next.day}. gün · ${escapeHTML(UNITS[next.ui].name)}` : `${when} · ${fmt(parse(next.date),{day:"numeric",month:"long"})} · ${next.day}. gün · ${escapeHTML(UNITS[next.ui].name)}`;
+    const head = `${when} · ${fmt(parse(next.date),{day:"numeric",month:"long"})} · ${next.day}. gün · ${next.kind==="urev"?"Ünite sonu tekrarı":next.no+". konu"}`;
     $("#todayCard").innerHTML=`<small>${head}</small><div class="today-tasks">${tasksHTML(next)}</div>`;
   }else{
     $("#todayCard").innerHTML="<small>🎉 Bu dersin tüm görevleri tamamlandı!</small>";
   }
 
-  const groups=UNITS.map((u,ui)=>({u,ui,items:sched.filter(p=>p.ui===ui)})).filter(g=>g.items.length);
-  $("#legend").innerHTML=groups.map(g=>{
-    const n=g.items.filter(p=>p.kind==="topic").length;
-    return `<span><i style="background:${g.u.color}"></i>${escapeHTML(g.u.name)} (${n} konu + 1 tekrar)</span>`;
-  }).join("");
+  // Gruplar: iki “ünite sonu” arasındaki konular
+  const groups=[];
+  sched.forEach(p=>{ let g=groups[p.seg]; if(!g){ g=groups[p.seg]={seg:p.seg,color:p.color,bg:p.bg,items:[]}; } g.items.push(p); });
+  groups.forEach(g=>{ const tps=g.items.filter(p=>p.kind==="topic"); g.n=tps.length; g.from=tps.length?tps[0].no:0; g.to=tps.length?tps[tps.length-1].no:0; g.closed=g.items.some(p=>p.kind==="urev"); });
+  $("#legend").innerHTML=groups.map(g=>`<span><i style="background:${g.color}"></i>${g.seg+1}. ünite: ${g.from}.–${g.to}. konu (${g.n} konu${g.closed?" + 1 tekrar":""})</span>`).join("")+
+    (sched.length?`<span class="legend-tip">💡 Bir konuya sağ tıkla → “Ünite sonu”: ardına 1 gün Tekrar + Soru eklenir</span>`:"");
   const v=$("#view");
 
   if(state.view==="list"){
+    if(!sched.length){ v.innerHTML=`<section class="month"><p style="margin:0;color:#6b7280">Henüz konu yok. “＋ Konu ekle” ile başla.</p></section>`; return; }
     v.innerHTML=groups.map(g=>{
-      const u=g.u, items=g.items;
+      const items=g.items;
       const tasks=items.reduce((a,it)=>a+tasksOf(it),0);
-      return `<section class="list"><div class="unit-h" style="background:${u.color}"><span>${escapeHTML(u.name)}</span><small>${items.length} gün · ${tasks} görev</small></div>`+
+      return `<section class="list"><div class="unit-h" style="background:${g.color}"><span>${g.seg+1}. ünite · ${g.from}.–${g.to}. konu</span><small>${items.length} gün · ${tasks} görev</small></div>`+
         items.map(p=>{
           const dayDate=escapeHTML(fmt(parse(p.date),{day:"numeric",month:"long",weekday:"short"}));
           if(p.kind==="urev"){
             const d=isDone(plan,"urev",p.doneId);
-            return `<article data-uid="${p.ui}" class="day-group unit-review${p.date===todayIso?" today":""}">
+            return `<article data-uid="${p.afterId}" class="day-group unit-review${p.date===todayIso?" today":""}">
               <div class="day-head"><span class="g">${p.day}. Gün</span><span class="dt">${dayDate}</span></div>
               <div class="task-row review-row${d?" done":""}">
                 <input type="checkbox" ${d?"checked":""} aria-label="${p.day}. gün ünite tekrarı görevini tamamla" onchange="toggle('${p.doneId}','urev')">
                 <span class="task-badge review-badge">🔁 ${REVIEW_TEXT}</span>
-                <span class="t">${escapeHTML(u.name)} ünite tekrarı + soru çözümü</span>
-                <span class="row-actions"></span>
+                <span class="t"><b>Ünite sonu</b> · ${rangeTxt(p)} tekrarı + soru çözümü</span>
+                <span class="row-actions"><button type="button" class="mini" title="Ünite sonunu kaldır" onclick="setBreak('${p.afterId}',false);save();render();">✖</button></span>
               </div>
             </article>`;
           }
           const topicDone=isDone(plan,"topic",p.doneId), reviewDone=isDone(plan,"review",p.doneId);
-          const revTitle=`${p.day}. konu tekrarı: ${p.t}`;
+          const revTitle=`Tekrar + Soru: ${p.t}`;
           const editBtn=`<button type="button" class="mini" title="Düzenle / sil" onclick="openEditor('${p.id}')">✏️</button>`;
           return `<article data-tid="${p.id}" class="day-group${p.date===todayIso?" today":""}">
             <div class="day-head"><span class="g">${p.day}. Gün</span><span class="dt">${dayDate}</span></div>
             <div class="task-row${topicDone?" done":""}">
               <input type="checkbox" ${topicDone?"checked":""} aria-label="${p.day}. gün konu görevini tamamla" onchange="toggle('${p.doneId}','topic')">
-              <span class="task-badge topic-badge">📘</span><span class="t"><b class="t-unit">Konu: ${escapeHTML(u.name)}</b><span class="t-sub">${escapeHTML(p.t)}</span></span>
+              <span class="task-badge topic-badge">📘</span><span class="t"><b class="t-unit">${p.no}. ${escapeHTML(p.t)}</b></span>
               <span class="row-actions">
                 <button type="button" class="mini" title="Bir gün öne al" onclick="moveBy('${p.id}',-1)">↑</button>
                 <button type="button" class="mini" title="Bir gün geri al" onclick="moveBy('${p.id}',1)">↓</button>
                 <button type="button" class="mini" title="Başka güne taşı" onclick="openMove('${p.id}')">📅</button>
+                <button type="button" class="mini m-brk${p.isBreak?" on":""}" title="${p.isBreak?"Ünite sonunu kaldır":"Ünite sonu yap (ardına Tekrar + Soru günü)"}" aria-pressed="${p.isBreak}" onclick="toggleBreak('${p.id}')">🔁</button>
                 ${editBtn}
               </span>
             </div>
@@ -1681,21 +1626,19 @@ function render(){
       const dw=dows[(dt.getDay()+6)%7];
       const dropAttr=dt>=startDate ? ` data-date="${k}" ondragover="dragOver(event,this)" ondragleave="dragLeave(event,this)" ondrop="dropTopic(event,this)"` : "";
       if(p && p.kind==="urev"){
-        const unit=UNITS[p.ui]||CUSTOM_UNIT;
         const dDone=isDone(plan,"urev",p.doneId);
         html+=`<div class="cell unit-review-cell${isToday}"${dropAttr}><div class="num"><span class="d">${d}</span><span class="dw">${dw}</span><span class="dn">${p.day}. gün</span></div>
-          <button type="button" data-uid="${p.ui}" class="calendar-task urev-task${dDone?" done":""}" title="${escapeHTML(unit.name)} ünite tekrarı + soru çözümü" aria-label="${escapeHTML(p.day)}. gün ünite tekrarı" aria-pressed="${dDone}" onclick="toggle('${p.doneId}','urev')" style="--task-color:${unit.color};--task-bg:${unit.bg}">
-            <span class="task-check" aria-hidden="true">${dDone?"✓":""}</span><span class="task-label">🔁 ${REVIEW_TEXT}</span><span class="task-copy">${escapeHTML(unit.name)} ünite tekrarı</span>
+          <button type="button" data-uid="${p.afterId}" class="calendar-task urev-task${dDone?" done":""}" title="Ünite sonu: ${rangeTxt(p)} tekrarı + soru çözümü — sağ tıkla seçenekler" aria-label="${escapeHTML(p.day)}. gün ünite sonu tekrarı" aria-pressed="${dDone}" onclick="toggle('${p.doneId}','urev')" style="--task-color:${p.color};--task-bg:${p.bg}">
+            <span class="task-check" aria-hidden="true">${dDone?"✓":""}</span><span class="task-label">🔁 Ünite sonu · ${REVIEW_TEXT}</span><span class="task-copy">${rangeTxt(p)} tekrarı</span>
           </button></div>`;
       }else if(p){
-        const unit=UNITS[p.ui] || CUSTOM_UNIT;
         const topicDone=isDone(plan,"topic",p.doneId), reviewDone=isDone(plan,"review",p.doneId);
         const topicLabel=`${p.day}. gün konu görevi: ${p.t}`;
         const reviewLabel=`${p.day}. gün Tekrar + Soru görevi`;
         const editHint=`<span class="cal-edit" title="Düzenle / sil" onclick="event.stopPropagation();openEditor('${p.id}')">✏️</span>`;
         html+=`<div class="cell${isToday}"${dropAttr}><div class="num"><span class="d">${d}</span><span class="dw">${dw}</span><span class="dn">${p.day}. gün</span></div>
-          <button type="button" data-tid="${p.id}" draggable="true" class="calendar-task topic-task${topicDone?" done":""}" title="${escapeHTML(p.t)} — sürükleyerek taşı, sağ tıkla düzenle" aria-label="${escapeHTML(topicLabel)}" aria-pressed="${topicDone}" onclick="toggle('${p.doneId}','topic')" ondragstart="dragStart(event,'${p.id}')" ondragend="dragEnd()" style="--task-color:${unit.color};--task-bg:${unit.bg}">
-            <span class="task-check" aria-hidden="true">${topicDone?"✓":""}</span><span class="task-label">Konu: ${escapeHTML(unit.name)}${editHint}</span><span class="task-copy">${escapeHTML(p.t)}</span>
+          <button type="button" data-tid="${p.id}" draggable="true" class="calendar-task topic-task${topicDone?" done":""}" title="${escapeHTML(p.t)} — sürükleyerek taşı, sağ tıkla düzenle" aria-label="${escapeHTML(topicLabel)}" aria-pressed="${topicDone}" onclick="toggle('${p.doneId}','topic')" ondragstart="dragStart(event,'${p.id}')" ondragend="dragEnd()" style="--task-color:${p.color};--task-bg:${p.bg}">
+            <span class="task-check" aria-hidden="true">${topicDone?"✓":""}</span><span class="task-copy task-title">${escapeHTML(p.t)}${p.isBreak?` <span class="brk-dot" title="Ünite sonu">🔁</span>`:""}${editHint}</span>
           </button>
           <button type="button" data-tid="${p.id}" class="calendar-task review-task${reviewDone?" done":""}" title="${REVIEW_TEXT}" aria-label="${escapeHTML(reviewLabel)}" aria-pressed="${reviewDone}" onclick="toggle('${p.doneId}','review')" style="--task-color:var(--accent);--task-bg:#f7f8fa">
             <span class="task-check" aria-hidden="true">${reviewDone?"✓":""}</span><span class="task-label">${REVIEW_TEXT}</span>
@@ -1727,7 +1670,6 @@ $("#saveTopic").onclick=submitEditor;
 $("#deleteTopic").onclick=deleteTopic;
 $("#cancelTopic").onclick=closeModal;
 $("#manageBtn").onclick=openManage;
-$("#fUnit").addEventListener("change",e=>handleUnitSelect(e.target));
 $("#syncBtn").onclick=openSync;
 $("#closeSync").onclick=closeSync;
 $("#syncModal").addEventListener("click",e=>{ if(e.target.id==="syncModal") closeSync(); });
