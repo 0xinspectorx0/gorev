@@ -218,13 +218,28 @@
     .m-row.m-unit{grid-template-columns:12px minmax(0,1fr) auto}
     .m-row.m-unit .m-act{grid-column:auto}
   }
+  /* Sağ tık menüsü */
+  .ctx-menu{position:fixed;z-index:120;min-width:230px;max-width:min(320px,calc(100vw - 16px));background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:6px;display:grid;gap:1px;font-size:13px}
+  .ctx-menu[hidden]{display:none}
+  .ctx-head{padding:6px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;display:grid;gap:2px}
+  .ctx-head b{font-size:13px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ctx-head small{color:var(--muted);font-size:11px}
+  .ctx-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:13px;color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer}
+  .ctx-item .ic{width:18px;text-align:center;flex:none}
+  .ctx-item .kb{margin-left:auto;color:var(--muted);font-size:11px}
+  .ctx-item:hover:not(:disabled),.ctx-item:focus-visible{background:#f4f1ec;outline:none}
+  .ctx-item:disabled{opacity:.4;cursor:default}
+  .ctx-item.danger{color:#c1121f}
+  .ctx-item.danger:hover,.ctx-item.danger:focus-visible{background:#fdecee}
+  .ctx-sep{height:1px;background:var(--line);margin:4px 2px}
+  [data-tid].ctx-on,[data-uid].ctx-on{outline:2px solid var(--accent);outline-offset:1px}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 40px}
   @media print{
     header{padding:16px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     header[data-subject="tarih"]{background:#7a2418!important}
     header[data-subject="cografya"]{background:#083f3b!important}
     header[data-subject="vatandaslik"]{background:#35245f!important}
-    .controls,.tabs,.subj-tabs,.row-actions,.modal,.cal-edit{display:none!important}
+    .controls,.tabs,.subj-tabs,.row-actions,.modal,.cal-edit,.ctx-menu{display:none!important}
     .panel{margin-top:0;box-shadow:none}
     .month{page-break-inside:avoid;box-shadow:none}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -308,7 +323,8 @@
       </div>
     </div>
   </div>
-  <footer>İpucu: Takvimde bir konu kartını başka güne sürükleyebilir, “＋ Konu ekle” ile kendi konunu ekleyebilir, “📝 Konuları yönet” ile tüm konu ve ünite adlarını düzenleyip silebilirsin. Liste görünümünde ↑ ↓ ve 📅 ile de taşınır. İlerleme ve eklediğin konular tarayıcında saklanır.</footer>
+  <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Konu seçenekleri" hidden></div>
+  <footer>İpucu: Takvimde bir konu kartını başka güne sürükleyebilir, “＋ Konu ekle” ile kendi konunu ekleyebilir, bir konuya sağ tıklayarak (mobilde basılı tutarak) düzenleme seçeneklerini açabilir, “📝 Konuları yönet” ile tüm konu ve ünite adlarını düzenleyip silebilirsin. Liste görünümünde ↑ ↓ ve 📅 ile de taşınır. İlerleme ve eklediğin konular tarayıcında saklanır.</footer>
 </div>
 
 <script>
@@ -887,6 +903,143 @@ function resetAllNames(){
   save(); render(); renderManage();
 }
 
+/* ---------- sağ tık menüsü ---------- */
+let ctxTarget=null;
+function ctxItem(icon,label,action,{disabled=false,danger=false,kb=""}={}){
+  return `<button type="button" role="menuitem" class="ctx-item${danger?" danger":""}" ${disabled?"disabled":""} data-act="${action}"><span class="ic">${icon}</span><span>${escapeHTML(label)}</span>${kb?`<span class="kb">${kb}</span>`:""}</button>`;
+}
+function openCtxMenu(el,x,y){
+  const plan=curPlan(), units=curUnits(), menu=$("#ctxMenu");
+  let html="";
+  if(el.dataset.tid){
+    const id=el.dataset.tid, topics=curTopics(), idx=topics.findIndex(t=>t.id===id);
+    const t=topics[idx]; if(!t) return false;
+    const sp=schedById(id), u=units[t.ui]||CUSTOM_UNIT;
+    const tDone=isDone(plan,"topic",id), rDone=isDone(plan,"review",id);
+    const renamed=!t.customId && t.t!==t.orig;
+    ctxTarget={type:"topic",id};
+    html=`<div class="ctx-head"><b>${escapeHTML(t.t)}</b><small>${idx+1}. konu${sp?` · ${sp.day}. gün · ${escapeHTML(fmt(parse(sp.date),{day:"numeric",month:"long"}))}`:""} · ${escapeHTML(u.name)}</small></div>`+
+      ctxItem("✏️","Düzenle (ad, ünite, tarih)","edit")+
+      ctxItem("🏷️","Adını değiştir…","rename")+
+      (renamed?ctxItem("↺","Orijinal ada dön","resetName"):"")+
+      `<div class="ctx-sep"></div>`+
+      ctxItem(tDone?"☐":"✅",tDone?"Konu işaretini kaldır":"Konuyu tamamlandı işaretle","toggleTopic")+
+      ctxItem(rDone?"☐":"🔁",rDone?"Tekrar + Soru işaretini kaldır":"Tekrar + Soru tamamlandı","toggleReview")+
+      `<div class="ctx-sep"></div>`+
+      ctxItem("↑","Bir gün öne al","up",{disabled:idx<=0})+
+      ctxItem("↓","Bir gün geri al","down",{disabled:idx>=topics.length-1})+
+      ctxItem("📅","Başka güne taşı…","move")+
+      ctxItem("📂","Ünite adını değiştir…","unit")+
+      `<div class="ctx-sep"></div>`+
+      ctxItem("🗑","Konuyu sil","delete",{danger:true,kb:"Del"});
+  }else if(el.dataset.uid!==undefined){
+    const ui=Number(el.dataset.uid), u=units[ui]; if(!u) return false;
+    const sp=schedule().find(p=>p.kind==="urev" && p.ui===ui);
+    const done=isDone(plan,"urev",String(ui));
+    ctxTarget={type:"urev",ui};
+    html=`<div class="ctx-head"><b>🔁 ${escapeHTML(u.name)}</b><small>Ünite tekrarı${sp?` · ${sp.day}. gün · ${escapeHTML(fmt(parse(sp.date),{day:"numeric",month:"long"}))}`:""}</small></div>`+
+      ctxItem(done?"☐":"✅",done?"İşareti kaldır":"Tamamlandı işaretle","toggleUrev")+
+      ctxItem("📂","Ünite adını değiştir…","unit")+
+      (plan.unitNames[ui]?ctxItem("↺","Ünite adını varsayılana döndür","resetUnit"):"")+
+      ctxItem("📝","Konuları yönet","manage");
+  }else return false;
+  closeCtxMenu(true);
+  menu.innerHTML=html; menu.hidden=false;
+  el.classList.add("ctx-on"); ctxTarget.el=el;
+  // ekrana sığdır
+  const r=menu.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight;
+  menu.style.left=Math.max(8,Math.min(x,vw-r.width-8))+"px";
+  menu.style.top=Math.max(8,(y+r.height>vh-8 ? y-r.height : y))+"px";
+  const first=menu.querySelector(".ctx-item:not(:disabled)"); if(first) first.focus({preventScroll:true});
+  return true;
+}
+function closeCtxMenu(keepTarget){
+  const menu=$("#ctxMenu");
+  document.querySelectorAll(".ctx-on").forEach(e=>e.classList.remove("ctx-on"));
+  if(!menu.hidden){ menu.hidden=true; menu.innerHTML=""; }
+  if(!keepTarget) ctxTarget=null;
+}
+function focusUnitInput(ui){
+  openManage();
+  setTimeout(()=>{ const inp=$(`#manageBody input[data-unit="${ui}"]`); if(inp){ if(inp.scrollIntoView) inp.scrollIntoView({block:"center"}); inp.focus(); inp.select(); } },30);
+}
+function runCtxAction(act){
+  const tg=ctxTarget; closeCtxMenu();
+  if(!tg) return;
+  if(tg.type==="topic"){
+    const id=tg.id, t=topicById(id); if(!t) return;
+    switch(act){
+      case "edit": openEditor(id); break;
+      case "rename": {
+        const v=prompt("Yeni konu adı:",t.t);
+        if(v!==null && v.trim()){ setTopic(id,{t:v.trim().replace(/\s+/g," ")}); save(); render(); renderManage(); }
+        break;
+      }
+      case "resetName": resetTopicName(id); break;
+      case "toggleTopic": toggle(id,"topic"); break;
+      case "toggleReview": toggle(id,"review"); break;
+      case "up": moveBy(id,-1); break;
+      case "down": moveBy(id,1); break;
+      case "move": openMove(id); break;
+      case "unit": focusUnitInput(t.ui); break;
+      case "delete": removeTopic(id); break;
+    }
+  }else if(tg.type==="urev"){
+    switch(act){
+      case "toggleUrev": toggle(String(tg.ui),"urev"); break;
+      case "unit": focusUnitInput(tg.ui); break;
+      case "resetUnit": renameUnit(tg.ui,""); break;
+      case "manage": openManage(); break;
+    }
+  }
+}
+document.addEventListener("contextmenu",e=>{
+  if(e.target.closest("input,textarea,select,.ctx-menu")) return;
+  const el=e.target.closest("[data-tid],[data-uid]");
+  if(!el){ closeCtxMenu(); return; }
+  let x=e.clientX, y=e.clientY;
+  if(!x && !y){ const r=el.getBoundingClientRect(); x=r.left+12; y=r.bottom-4; } // klavye (Menü tuşu / Shift+F10)
+  if(openCtxMenu(el,x,y)) e.preventDefault();
+});
+$("#ctxMenu").addEventListener("click",e=>{
+  const b=e.target.closest(".ctx-item"); if(!b || b.disabled) return;
+  runCtxAction(b.dataset.act);
+});
+$("#ctxMenu").addEventListener("keydown",e=>{
+  const items=[...$("#ctxMenu").querySelectorAll(".ctx-item:not(:disabled)")];
+  const i=items.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"){ e.preventDefault(); items[(i+1)%items.length].focus(); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); items[(i-1+items.length)%items.length].focus(); }
+  else if(e.key==="Home"){ e.preventDefault(); items[0].focus(); }
+  else if(e.key==="End"){ e.preventDefault(); items[items.length-1].focus(); }
+  else if(e.key==="Delete" && ctxTarget && ctxTarget.type==="topic"){ e.preventDefault(); runCtxAction("delete"); }
+  else if(e.key==="Tab"){ e.preventDefault(); }
+  else if(e.key==="Escape"){
+    e.preventDefault(); e.stopPropagation();
+    const back=ctxTarget&&ctxTarget.el; closeCtxMenu(); if(back&&back.isConnected&&back.focus) back.focus();
+  }
+});
+document.addEventListener("pointerdown",e=>{ if(!e.target.closest(".ctx-menu")) closeCtxMenu(); },true);
+// Dokunmatik: basılı tutunca menü (contextmenu olayı gelmeyen tarayıcılar için)
+let lpTimer=null, lpStart=null, lpSuppress=false;
+document.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="touch") return;
+  const el=e.target.closest("[data-tid],[data-uid]");
+  if(!el || e.target.closest("input,textarea,select")) return;
+  lpStart={x:e.clientX,y:e.clientY};
+  clearTimeout(lpTimer);
+  lpTimer=setTimeout(()=>{
+    lpTimer=null;
+    if($("#ctxMenu").hidden && openCtxMenu(el,lpStart.x,lpStart.y)){ lpSuppress=true; if(navigator.vibrate) try{navigator.vibrate(15);}catch(err){} }
+  },550);
+});
+document.addEventListener("pointermove",e=>{ if(lpTimer && lpStart && Math.hypot(e.clientX-lpStart.x,e.clientY-lpStart.y)>10){ clearTimeout(lpTimer); lpTimer=null; } });
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>{ clearTimeout(lpTimer); lpTimer=null; if(lpSuppress) setTimeout(()=>lpSuppress=false,400); }));
+document.addEventListener("click",e=>{ if(lpSuppress && !e.target.closest(".ctx-menu")){ e.preventDefault(); e.stopPropagation(); lpSuppress=false; } },true);
+window.addEventListener("scroll",()=>closeCtxMenu(),true);
+window.addEventListener("resize",()=>closeCtxMenu());
+window.addEventListener("blur",()=>closeCtxMenu());
+
 /* ---------- konu yönetimi bölümü ---------- */
 function openManage(){ $("#manageModal").classList.add("open"); renderManage(); }
 function closeManage(){ $("#manageModal").classList.remove("open"); }
@@ -951,7 +1104,8 @@ function renderManage(){
 function todayTask(item,type,label,description=""){
   const done=isDone(curPlan(),type,item.doneId);
   const accessible=description ? `${label}: ${description}` : label;
-  return `<button type="button" class="today-task${done?" done":""}" aria-pressed="${done}" aria-label="${escapeHTML(accessible)}" onclick="toggle('${item.doneId}','${type}')">
+  const ctx=item.kind==="urev" ? `data-uid="${item.ui}"` : `data-tid="${item.id}"`;
+  return `<button type="button" ${ctx} class="today-task${done?" done":""}" aria-pressed="${done}" aria-label="${escapeHTML(accessible)}" onclick="toggle('${item.doneId}','${type}')">
     <span class="task-check" aria-hidden="true">${done?"✓":""}</span>
     <span class="task-info"><b>${escapeHTML(label)}</b>${description?`<span class="task-copy">${escapeHTML(description)}</span>`:""}</span>
   </button>`;
@@ -1026,7 +1180,7 @@ function render(){
           const dayDate=escapeHTML(fmt(parse(p.date),{day:"numeric",month:"long",weekday:"short"}));
           if(p.kind==="urev"){
             const d=isDone(plan,"urev",p.doneId);
-            return `<article class="day-group unit-review${p.date===todayIso?" today":""}">
+            return `<article data-uid="${p.ui}" class="day-group unit-review${p.date===todayIso?" today":""}">
               <div class="day-head"><span class="g">${p.day}. Gün</span><span class="dt">${dayDate}</span></div>
               <div class="task-row review-row${d?" done":""}">
                 <input type="checkbox" ${d?"checked":""} aria-label="${p.day}. gün ünite tekrarı görevini tamamla" onchange="toggle('${p.doneId}','urev')">
@@ -1039,7 +1193,7 @@ function render(){
           const topicDone=isDone(plan,"topic",p.doneId), reviewDone=isDone(plan,"review",p.doneId);
           const revTitle=`${p.day}. konu tekrarı: ${p.t}`;
           const editBtn=`<button type="button" class="mini" title="Düzenle / sil" onclick="openEditor('${p.id}')">✏️</button>`;
-          return `<article class="day-group${p.date===todayIso?" today":""}">
+          return `<article data-tid="${p.id}" class="day-group${p.date===todayIso?" today":""}">
             <div class="day-head"><span class="g">${p.day}. Gün</span><span class="dt">${dayDate}</span></div>
             <div class="task-row${topicDone?" done":""}">
               <input type="checkbox" ${topicDone?"checked":""} aria-label="${p.day}. gün konu görevini tamamla" onchange="toggle('${p.doneId}','topic')">
@@ -1081,7 +1235,7 @@ function render(){
         const unit=UNITS[p.ui]||CUSTOM_UNIT;
         const dDone=isDone(plan,"urev",p.doneId);
         html+=`<div class="cell unit-review-cell${isToday}"${dropAttr}><div class="num"><span class="d">${d}</span><span class="dw">${dw}</span><span class="dn">${p.day}. gün</span></div>
-          <button type="button" class="calendar-task urev-task${dDone?" done":""}" title="${escapeHTML(unit.name)} ünite tekrarı + soru çözümü" aria-label="${escapeHTML(p.day)}. gün ünite tekrarı" aria-pressed="${dDone}" onclick="toggle('${p.doneId}','urev')" style="--task-color:${unit.color};--task-bg:${unit.bg}">
+          <button type="button" data-uid="${p.ui}" class="calendar-task urev-task${dDone?" done":""}" title="${escapeHTML(unit.name)} ünite tekrarı + soru çözümü" aria-label="${escapeHTML(p.day)}. gün ünite tekrarı" aria-pressed="${dDone}" onclick="toggle('${p.doneId}','urev')" style="--task-color:${unit.color};--task-bg:${unit.bg}">
             <span class="task-check" aria-hidden="true">${dDone?"✓":""}</span><span class="task-label">🔁 ${REVIEW_TEXT}</span><span class="task-copy">${escapeHTML(unit.name)} ünite tekrarı</span>
           </button></div>`;
       }else if(p){
@@ -1091,10 +1245,10 @@ function render(){
         const reviewLabel=`${p.day}. gün Tekrar + Soru görevi`;
         const editHint=`<span class="cal-edit" title="Düzenle / sil" onclick="event.stopPropagation();openEditor('${p.id}')">✏️</span>`;
         html+=`<div class="cell${isToday}"${dropAttr}><div class="num"><span class="d">${d}</span><span class="dw">${dw}</span><span class="dn">${p.day}. gün</span></div>
-          <button type="button" draggable="true" class="calendar-task topic-task${topicDone?" done":""}" title="${escapeHTML(p.t)} — sürükleyerek başka güne taşı" aria-label="${escapeHTML(topicLabel)}" aria-pressed="${topicDone}" onclick="toggle('${p.doneId}','topic')" ondragstart="dragStart(event,'${p.id}')" ondragend="dragEnd()" style="--task-color:${unit.color};--task-bg:${unit.bg}">
+          <button type="button" data-tid="${p.id}" draggable="true" class="calendar-task topic-task${topicDone?" done":""}" title="${escapeHTML(p.t)} — sürükleyerek taşı, sağ tıkla düzenle" aria-label="${escapeHTML(topicLabel)}" aria-pressed="${topicDone}" onclick="toggle('${p.doneId}','topic')" ondragstart="dragStart(event,'${p.id}')" ondragend="dragEnd()" style="--task-color:${unit.color};--task-bg:${unit.bg}">
             <span class="task-check" aria-hidden="true">${topicDone?"✓":""}</span><span class="task-label">Konu: ${escapeHTML(unit.name)}${editHint}</span><span class="task-copy">${escapeHTML(p.t)}</span>
           </button>
-          <button type="button" class="calendar-task review-task${reviewDone?" done":""}" title="${REVIEW_TEXT}" aria-label="${escapeHTML(reviewLabel)}" aria-pressed="${reviewDone}" onclick="toggle('${p.doneId}','review')" style="--task-color:var(--accent);--task-bg:#f7f8fa">
+          <button type="button" data-tid="${p.id}" class="calendar-task review-task${reviewDone?" done":""}" title="${REVIEW_TEXT}" aria-label="${escapeHTML(reviewLabel)}" aria-pressed="${reviewDone}" onclick="toggle('${p.doneId}','review')" style="--task-color:var(--accent);--task-bg:#f7f8fa">
             <span class="task-check" aria-hidden="true">${reviewDone?"✓":""}</span><span class="task-label">${REVIEW_TEXT}</span>
           </button></div>`;
       }else if(inRange){
