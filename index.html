@@ -218,6 +218,21 @@
     .m-row.m-unit{grid-template-columns:12px minmax(0,1fr) auto}
     .m-row.m-unit .m-act{grid-column:auto}
   }
+  /* Senkronizasyon */
+  .sync-btn.on{border-color:var(--ok);color:var(--ok)}
+  .sync-btn.err{border-color:#c1121f;color:#c1121f}
+  .sync-btn.busy #syncIcon{display:inline-block;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sync-steps{margin:0;padding-left:20px;font-size:13px;line-height:1.55;color:var(--ink)}
+  .sync-steps a{color:var(--accent);font-weight:600}
+  .sync-steps code,.sync-status code{background:#f3f1ec;padding:1px 5px;border-radius:5px;font-size:12px}
+  #syncOff,#syncOn{display:grid;gap:12px}
+  #syncOff[hidden],#syncOn[hidden]{display:none}
+  .sync-status{margin:0;padding:10px 12px;border-radius:10px;background:#eef8f2;color:#1f6b43;font-size:13px;line-height:1.5}
+  .sync-err{color:#c1121f!important}
+  .sync-backup summary{cursor:pointer;font-size:13px;color:var(--muted)}
+  .sync-backup .modal-actions{margin-top:10px}
+  .file-btn{cursor:pointer}
   /* Sağ tık menüsü */
   .ctx-menu{position:fixed;z-index:120;min-width:230px;max-width:min(320px,calc(100vw - 16px));background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:6px;display:grid;gap:1px;font-size:13px}
   .ctx-menu[hidden]{display:none}
@@ -239,7 +254,7 @@
     header[data-subject="tarih"]{background:#7a2418!important}
     header[data-subject="cografya"]{background:#083f3b!important}
     header[data-subject="vatandaslik"]{background:#35245f!important}
-    .controls,.tabs,.subj-tabs,.row-actions,.modal,.cal-edit,.ctx-menu{display:none!important}
+    .controls,.tabs,.subj-tabs,.row-actions,.modal,.cal-edit,.ctx-menu,.sync-btn{display:none!important}
     .panel{margin-top:0;box-shadow:none}
     .month{page-break-inside:avoid;box-shadow:none}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -270,6 +285,7 @@
       <button class="btn" type="button" id="manageBtn">📝 Konuları yönet</button>
       <button class="btn" id="todayBtn">Bugünden başlat</button>
       <button class="btn" id="reset">İlerlemeyi sıfırla</button>
+      <button class="btn sync-btn" type="button" id="syncBtn" title="Mobil ve web arasında senkronizasyon"><span id="syncIcon">☁️</span> <span id="syncLabel">Senkron</span></button>
       <button class="btn primary" onclick="window.print()">🖨️ Yazdır</button>
       <div class="tabs">
         <button class="btn active" data-view="cal">Takvim</button>
@@ -321,6 +337,46 @@
         <button class="btn" type="button" id="resetNames">↺ Adları varsayılana döndür</button>
         <button class="btn primary" type="button" id="manageDone">Bitti</button>
       </div>
+    </div>
+  </div>
+  <div class="modal" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <div class="modal-card">
+      <div class="m-head">
+        <h3 id="syncTitle">☁️ Mobil ↔ Web senkronizasyonu</h3>
+        <button class="btn" type="button" id="closeSync" aria-label="Kapat">✕</button>
+      </div>
+      <div id="syncOff">
+        <p class="hint">İlerlemen, konuların, sıralaman ve ad değişikliklerin <b>GitHub hesabındaki gizli bir Gist</b> dosyasında saklanır. Telefonda ve bilgisayarda aynı anahtarı girince tüm cihazlar otomatik eşitlenir. Ücretsizdir, sunucu gerekmez.</p>
+        <ol class="sync-steps">
+          <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=KPSS%20Takvim%20Senkron" target="_blank" rel="noopener">Buradan GitHub anahtarı oluştur</a>. Yalnızca <b>gist</b> kutusu işaretli olsun, “Expiration” için istersen <i>No expiration</i> seç → <b>Generate token</b>.</li>
+          <li>Çıkan <code>ghp_…</code> anahtarını aşağıya yapıştır → <b>Bağlan</b>.</li>
+          <li>Diğer cihazda da aynısını yap (ya da bağlandıktan sonra “Bağlantı linkini kopyala” ile linki kendine gönder).</li>
+        </ol>
+        <label>GitHub anahtarı (token)
+          <input type="password" id="syncToken" autocomplete="off" spellcheck="false" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+        </label>
+        <div class="modal-actions">
+          <button class="btn primary" type="button" id="syncConnect">Bağlan</button>
+        </div>
+      </div>
+      <div id="syncOn" hidden>
+        <p class="sync-status" id="syncStatus"></p>
+        <p class="hint">Değişiklikler birkaç saniye içinde buluta gönderilir; sayfayı açınca veya sekmeye dönünce diğer cihazdaki değişiklikler çekilir. Her ders ayrı eşitlenir; aynı dersi iki cihazda aynı anda değiştirirsen en son kaydedilen geçerli olur.</p>
+        <div class="modal-actions">
+          <button class="btn primary" type="button" id="syncNow">⟳ Şimdi eşitle</button>
+          <button class="btn" type="button" id="syncLink">🔗 Bağlantı linkini kopyala</button>
+          <button class="btn" type="button" id="syncDisconnect">Bağlantıyı kes</button>
+        </div>
+        <p class="hint">🔒 Bağlantı linki anahtarını içerir, kimseyle paylaşma. Anahtar yalnızca bu cihazın tarayıcısında saklanır.</p>
+      </div>
+      <p class="hint sync-err" id="syncErr" hidden></p>
+      <details class="sync-backup">
+        <summary>💾 Elle yedekle / geri yükle</summary>
+        <div class="modal-actions">
+          <button class="btn" type="button" id="exportBtn">⬇️ Yedeği indir (.json)</button>
+          <label class="btn file-btn">⬆️ Yedeği yükle<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+        </div>
+      </details>
     </div>
   </div>
   <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Konu seçenekleri" hidden></div>
@@ -595,7 +651,8 @@ function normalizePlan(plan){
   if(raw.unitNames && typeof raw.unitNames==="object") Object.entries(raw.unitNames).forEach(([k,v])=>{
     if(/^\d+$/.test(k) && typeof v==="string" && v.trim()) unitNames[k]=v;
   });
-  return {start,sunday:!!raw.sunday,done,order,custom,seq,edits,removed,unitNames};
+  const updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0;
+  return {start,sunday:!!raw.sunday,done,order,custom,seq,edits,removed,unitNames,updatedAt};
 }
 function baseUnits(subject){ return SUBJECTS[subject].units; }
 function defaultUnits(subject){ return baseUnits(subject).concat([CUSTOM_UNIT]); }
@@ -658,7 +715,19 @@ function loadState(){
   return result;
 }
 let state=loadState();
-const save=()=>{try{localStorage.setItem(LS_NEW,JSON.stringify(state));}catch(e){}};
+// Her dersin son kaydedilen hâli; değişen dersin updatedAt'i güncellenir (senkron için)
+// (sıra önce normalize edilir ki yalnızca gerçek değişiklikler “değişti” sayılsın)
+const planSig=sub=>{ const pl=state.plans[sub]; orderedTopics(sub,pl); const c=Object.assign({},pl); delete c.updatedAt; return JSON.stringify(c); };
+let lastSigs={}; Object.keys(SUBJECTS).forEach(sub=>lastSigs[sub]=planSig(sub));
+const save=()=>{
+  let changed=false;
+  Object.keys(SUBJECTS).forEach(sub=>{
+    const sig=planSig(sub);
+    if(sig!==lastSigs[sub]){ state.plans[sub].updatedAt=Date.now(); lastSigs[sub]=sig; changed=true; }
+  });
+  try{localStorage.setItem(LS_NEW,JSON.stringify(state));}catch(e){}
+  if(changed && typeof syncSoon==="function") syncSoon();
+};
 const curPlan=()=>state.plans[state.subject];
 const curUnits=()=>unitsFor(state.subject,curPlan());
 const curTopics=()=>orderedTopics(state.subject,curPlan());
@@ -901,6 +970,160 @@ function resetAllNames(){
   Object.keys(plan.edits).forEach(id=>{ delete plan.edits[id].t; if(!Object.keys(plan.edits[id]).length) delete plan.edits[id]; });
   plan.unitNames={};
   save(); render(); renderManage();
+}
+
+/* ---------- senkronizasyon (GitHub Gist) ---------- */
+const SYNC_KEY="kpssSync_v1", SYNC_FILE="kpss-calisma-takvimi.json", GH="https://api.github.com";
+let sync=(()=>{ try{ const v=JSON.parse(localStorage.getItem(SYNC_KEY)); if(v&&v.token) return v; }catch(e){} return null; })();
+let syncBusy=false, syncTimer=null, syncAgain=false, syncError="";
+const saveSyncCfg=()=>{ try{ sync?localStorage.setItem(SYNC_KEY,JSON.stringify(sync)):localStorage.removeItem(SYNC_KEY); }catch(e){} };
+async function gh(path,opt={}){
+  const res=await fetch(GH+path,Object.assign({cache:"no-store"},opt,{headers:Object.assign({
+    "Accept":"application/vnd.github+json","Authorization":"Bearer "+sync.token,"X-GitHub-Api-Version":"2022-11-28"
+  },opt.body?{"Content-Type":"application/json"}:{})}));
+  if(!res.ok){
+    const err=new Error(res.status===401?"Anahtar geçersiz veya süresi dolmuş.":(res.status===403||res.status===404)?"Anahtarın “gist” izni yok ya da erişim reddedildi.":`GitHub hatası (${res.status}).`);
+    err.status=res.status; throw err;
+  }
+  return res.status===204?null:res.json();
+}
+async function findGist(){
+  for(let page=1;page<=10;page++){
+    const list=await gh(`/gists?per_page=100&page=${page}`);
+    const g=list.find(x=>x.files && x.files[SYNC_FILE]);
+    if(g) return g.id;
+    if(list.length<100) break;
+  }
+  return null;
+}
+async function readRemote(){
+  const g=await gh(`/gists/${sync.gistId}`);
+  const f=g.files && g.files[SYNC_FILE];
+  if(!f) return null;
+  let text=f.content;
+  if(f.truncated && f.raw_url) text=await (await fetch(f.raw_url,{cache:"no-store"})).text();
+  try{ return JSON.parse(text); }catch(e){ return null; }
+}
+const payload=()=>({app:"kpss-calisma-takvimi",version:1,savedAt:new Date().toISOString(),plans:state.plans});
+async function writeRemote(){
+  const body=JSON.stringify({files:{[SYNC_FILE]:{content:JSON.stringify(payload(),null,1)}}});
+  if(sync.gistId) await gh(`/gists/${sync.gistId}`,{method:"PATCH",body});
+  else{
+    const g=await gh(`/gists`,{method:"POST",body:JSON.stringify({description:"KPSS Çalışma Takvimi – senkron verisi (otomatik)",public:false,files:{[SYNC_FILE]:{content:JSON.stringify(payload(),null,1)}}})});
+    sync.gistId=g.id; saveSyncCfg();
+  }
+}
+function applyPlans(plans){
+  Object.keys(SUBJECTS).forEach(sub=>{
+    if(!plans[sub]) return;
+    const pl=normalizePlan(plans[sub]); migrateDone(pl,sub);
+    state.plans[sub]=pl; lastSigs[sub]=planSig(sub);
+  });
+  try{localStorage.setItem(LS_NEW,JSON.stringify(state));}catch(e){}
+}
+// Ders bazında: hangisi daha yeni kaydedildiyse o kazanır
+async function syncNow(mode="merge"){
+  if(!sync) return;
+  if(syncBusy){ syncAgain=true; return; }
+  syncBusy=true; syncError=""; updateSyncUI();
+  try{
+    if(!sync.gistId) sync.gistId=await findGist();
+    const remote=sync.gistId ? await readRemote() : null;
+    const rp=(remote && remote.plans) || {};
+    let pull={}, needPush=!remote;
+    Object.keys(SUBJECTS).forEach(sub=>{
+      const r=rp[sub], l=state.plans[sub];
+      const rt=r&&Number.isFinite(r.updatedAt)?r.updatedAt:0, lt=l.updatedAt||0;
+      if(mode==="pull"){ if(r) pull[sub]=r; }
+      else if(mode==="push"){ needPush=true; }
+      else if(r && rt>lt) pull[sub]=r;
+      else if(lt>rt || !r) needPush=true;
+    });
+    if(Object.keys(pull).length){ applyPlans(pull); render(); if(typeof renderManage==="function") renderManage(); }
+    if(needPush || mode==="push") await writeRemote();
+    sync.lastSync=Date.now(); saveSyncCfg();
+  }catch(e){
+    syncError=e.message||"Bağlantı hatası (internet yok mu?)";
+    if(e.status===404 && sync.gistId){ sync.gistId=null; saveSyncCfg(); }
+  }finally{
+    syncBusy=false; updateSyncUI();
+    if(syncAgain){ syncAgain=false; syncNow(); }
+  }
+}
+function syncSoon(){ if(!sync) return; clearTimeout(syncTimer); syncTimer=setTimeout(()=>syncNow(),1500); }
+async function connectSync(token){
+  token=String(token||"").trim();
+  const errEl=$("#syncErr");
+  if(!/^(ghp_|github_pat_|gho_)[A-Za-z0-9_]{20,}$/.test(token)){ errEl.hidden=false; errEl.textContent="Geçerli bir GitHub anahtarı yapıştır (ghp_… ile başlar)."; return; }
+  sync={token,gistId:null,lastSync:0};
+  errEl.hidden=false; errEl.textContent="Bağlanılıyor…"; errEl.classList.remove("sync-err");
+  try{
+    await gh("/gists?per_page=1");
+    sync.gistId=await findGist();
+    let mode="merge";
+    if(sync.gistId){
+      const localUsed=Object.keys(SUBJECTS).some(sub=>(state.plans[sub].updatedAt||0)>0);
+      if(localUsed) mode=confirm("Bulutta daha önce kaydedilmiş veri var.\n\nTamam → Buluttaki veriyi bu cihaza al (önerilir)\nİptal → Bu cihazdaki veriyi buluta yükle")?"pull":"push";
+      else mode="pull";
+    }else mode="push";
+    saveSyncCfg(); errEl.hidden=true; errEl.classList.add("sync-err");
+    await syncNow(mode);
+  }catch(e){
+    sync=null; saveSyncCfg();
+    errEl.classList.add("sync-err"); errEl.hidden=false; errEl.textContent=e.message||"Bağlanılamadı.";
+  }
+  updateSyncUI();
+}
+function disconnectSync(){
+  if(!confirm("Bu cihazın senkron bağlantısı kesilsin mi? (Buluttaki ve bu cihazdaki veriler silinmez)")) return;
+  sync=null; saveSyncCfg(); syncError=""; updateSyncUI();
+}
+function updateSyncUI(){
+  const b=$("#syncBtn"); if(!b) return;
+  b.classList.toggle("on",!!sync && !syncError);
+  b.classList.toggle("err",!!syncError);
+  b.classList.toggle("busy",syncBusy);
+  $("#syncIcon").textContent = syncBusy?"⟳":(syncError?"⚠️":(sync?"✅":"☁️"));
+  const t=sync&&sync.lastSync ? new Date(sync.lastSync).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "";
+  $("#syncLabel").textContent = !sync ? "Senkron" : (syncBusy ? "Eşitleniyor…" : (syncError ? "Senkron hatası" : (t?`Eşitlendi ${t}`:"Senkron açık")));
+  $("#syncOff").hidden=!!sync; $("#syncOn").hidden=!sync;
+  if(sync){
+    const when=sync.lastSync ? new Date(sync.lastSync).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}) : "henüz değil";
+    $("#syncStatus").innerHTML=`✅ Senkron açık · Son eşitleme: <b>${escapeHTML(when)}</b>${sync.gistId?`<br>Gist: <code>${escapeHTML(sync.gistId.slice(0,8))}…</code>`:""}`;
+  }
+  const errEl=$("#syncErr");
+  if(sync){ errEl.hidden=!syncError; errEl.textContent=syncError?("⚠️ "+syncError):""; }
+}
+function openSync(){ $("#syncModal").classList.add("open"); updateSyncUI(); if(!sync) setTimeout(()=>$("#syncToken").focus(),30); }
+function closeSync(){ $("#syncModal").classList.remove("open"); }
+function copySyncLink(){
+  if(!sync) return;
+  const url=location.href.split("#")[0]+"#sync="+encodeURIComponent(sync.token);
+  const done=()=>alert("Bağlantı linki kopyalandı. Kendine (ör. WhatsApp “kendime not” veya e-posta) gönderip telefonda aç; otomatik bağlanır.\n\n🔒 Bu link anahtarını içerir, başkasıyla paylaşma.");
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done,()=>prompt("Linki kopyala:",url));
+  else prompt("Linki kopyala:",url);
+}
+function exportBackup(){
+  const blob=new Blob([JSON.stringify(payload(),null,1)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=`kpss-takvim-yedek-${todayIso}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+}
+function importBackup(file){
+  if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      if(!data || !data.plans) throw new Error();
+      if(!confirm("Yedek yüklensin mi? Bu cihazdaki mevcut veriler yedektekiyle değiştirilecek.")) return;
+      const now=Date.now(), plans={};
+      Object.keys(SUBJECTS).forEach(sub=>{ if(data.plans[sub]) plans[sub]=Object.assign({},data.plans[sub],{updatedAt:now}); });
+      applyPlans(plans); render(); if(sync) syncNow("push");
+      alert("Yedek yüklendi.");
+    }catch(e){ alert("Bu dosya geçerli bir takvim yedeği değil."); }
+  };
+  r.readAsText(file);
 }
 
 /* ---------- sağ tık menüsü ---------- */
@@ -1278,6 +1501,16 @@ $("#saveTopic").onclick=submitEditor;
 $("#deleteTopic").onclick=deleteTopic;
 $("#cancelTopic").onclick=closeModal;
 $("#manageBtn").onclick=openManage;
+$("#syncBtn").onclick=openSync;
+$("#closeSync").onclick=closeSync;
+$("#syncModal").addEventListener("click",e=>{ if(e.target.id==="syncModal") closeSync(); });
+$("#syncConnect").onclick=()=>connectSync($("#syncToken").value);
+$("#syncToken").addEventListener("keydown",e=>{ if(e.key==="Enter") connectSync(e.target.value); });
+$("#syncNow").onclick=()=>syncNow();
+$("#syncLink").onclick=copySyncLink;
+$("#syncDisconnect").onclick=disconnectSync;
+$("#exportBtn").onclick=exportBackup;
+$("#importFile").addEventListener("change",e=>{ importBackup(e.target.files[0]); e.target.value=""; });
 $("#closeManage").onclick=closeManage;
 $("#manageDone").onclick=closeManage;
 $("#manageAdd").onclick=()=>{ closeManage(); openEditor(null); };
@@ -1285,11 +1518,25 @@ $("#resetNames").onclick=resetAllNames;
 $("#manageModal").addEventListener("click",e=>{ if(e.target.id==="manageModal") closeManage(); });
 $("#editModal").addEventListener("click",e=>{ if(e.target.id==="editModal") closeModal(); });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){ if($("#editModal").classList.contains("open")) closeModal(); else closeManage(); }
+  if(e.key==="Escape"){ if($("#editModal").classList.contains("open")) closeModal(); else if($("#syncModal").classList.contains("open")) closeSync(); else closeManage(); }
   if(e.key==="Enter" && $("#editModal").classList.contains("open") && document.activeElement && document.activeElement.id==="fTopic"){ e.preventDefault(); submitEditor(); }
 });
 $("#fTopic").addEventListener("input",e=>e.target.classList.remove("err"));
 render();
+updateSyncUI();
+// Linkle bağlanma: ...#sync=<anahtar>
+(function(){
+  const m=location.hash.match(/[#&]sync=([^&]+)/);
+  if(m){
+    const tok=decodeURIComponent(m[1]);
+    try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){ location.hash=""; }
+    if(!sync || sync.token!==tok){ openSync(); connectSync(tok); return; }
+  }
+  if(sync) syncNow();
+})();
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") syncNow(); else if(syncTimer){ clearTimeout(syncTimer); syncNow(); } });
+window.addEventListener("online",()=>syncNow());
+setInterval(()=>{ if(document.visibilityState==="visible") syncNow(); },60000);
 </script>
 </body>
 </html>
