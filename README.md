@@ -16,6 +16,7 @@ KPSS Lisans hazırlığı için **Tarih, Coğrafya ve Vatandaşlık** derslerini
 - **↑ / ↓ / 📅:** Liste görünümünde bir gün öne-geri alma ve istediğin tarihe taşıma (mobil dostu).
 - **Düzenle / sil:** Hazır müfredat konuları dahil **tüm konuları** ✏️ ile yeniden adlandır, ünitesini/tarihini değiştir veya sil.
 - **📝 Konuları yönet:** Tüm konu ve **ünite adlarını** tek ekranda doğrudan düzenle (↺ ile varsayılana dön), 🗑 ile sil. Silinen konu çöp kutusuna gider; **Geri yükle** ile eski yerine döner, kendi eklediklerin kalıcı silinebilir.
+- **💾 Kaydet / İptal:** “Konuları yönet”te yaptığın değişiklikler önce taslak olarak görünür; **💾 Kaydet** ile kaydedilir ve hemen tüm cihazlara gönderilir, **İptal** hepsini geri alır. Kaydedilmemiş değişiklik varken pencereyi kapatmaya çalışınca uyarır. Takvimdeki işaretlemeler, sürükle-bırak ve sağ tık işlemleri ise anında kaydedilip otomatik eşitlenir.
 - **☑ Toplu seçip silme:** “Konuları yönet”te **Tümünü seç**, ünite bazında **Seç** veya tek tek işaretle → **Seçilenleri sil**. Silinenler çöp kutusunda; **Tümünü geri yükle** ya da **Kalıcı temizle**.
 - **Sıfırdan plan:** “＋ Yeni ünite” ile kendi konu başlıklarını oluştur, hızlı ekleme satırından konuları art arda ekle (yaz → Enter). Her ünitenin son konusundan sonra **1 gün Tekrar + Soru otomatik** eklenir.
 - **🖱️ Sağ tık menüsü:** Takvimde, listede veya “Bugünün planı” kartında bir konuya sağ tıkla (mobilde basılı tut): düzenle, adını değiştir, orijinal ada dön, tamamlandı işaretle, bir gün öne/geri al, başka güne taşı, ünite adını değiştir, sil. Ünite tekrar günlerinde de kendi menüsü var. Klavyeyle (Menü tuşu / Shift+F10, ok tuşları, Esc, Del) kullanılabilir.
@@ -27,6 +28,8 @@ KPSS Lisans hazırlığı için **Tarih, Coğrafya ve Vatandaşlık** derslerini
 ## 🔗 Canlı Site
 
 **https://0xinspectorx0.github.io/gorev/**
+
+Vercel'de de yayında (repo Vercel'e bağlı, her `main` güncellemesinde otomatik deploy). İki adres de aynı Gist'e bağlanınca birbiriyle eşitlenir; her adreste ☁️ Senkron bir kez kurulmalıdır (tarayıcı verisi adrese özeldir).
 
 ## 🚀 Kullanım
 
